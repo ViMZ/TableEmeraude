@@ -22,6 +22,22 @@ prises de notes. Hébergé sur fly.io.
 - Composants réutilisables dans `src/components/`.
 - Navigation : liens dans `src/components/Navbar.tsx` (`NAV_LINKS`).
 
+## Architecture (cloisonnement)
+- **DB** : SQLite (`better-sqlite3`) + Drizzle. Schéma `src/lib/db/schema.ts`,
+  client + migration au démarrage `src/lib/db/index.ts`, migrations dans `drizzle/`.
+- **Auth** : mono-MJ par mot de passe unique (`MJ_PASSWORD_HASH`, scrypt) ; joueurs
+  = profils nom+mot de passe scopés par JDR. Sessions JWT (`jose`, `SESSION_SECRET`).
+- **DAL** `src/lib/auth/dal.ts` = frontière de sécurité (`requireMj`,
+  `requirePlayer`, `getPlayerSession`). `src/proxy.ts` = redirection MJ optimiste.
+- **Cloisonnement** : cookie joueur scopé `pg_<gameId>` ; toute requête filtrée par
+  le `gameId` de la session ; chaque Server Action re-vérifie l'appartenance.
+- **Route groups** : `(site)` (public + navbar), `mj/` (espace MJ), `j/[token]/`
+  (espace joueur via lien d'invitation).
+- **Env** : `SESSION_SECRET`, `MJ_PASSWORD_HASH`, `DATA_DIR`. Dev : `.env.local`
+  (mot de passe MJ de dev = `mj-dev`). `npm run hash-mj-password` pour (re)générer.
+
 ## État
-Structure initiale posée : page d'accueil, navbar, logo. Les pages `/cartes`,
-`/fiches`, `/notes` restent à concevoir (liens présents mais routes absentes).
+Phases 1-3 faites (fondations, espace MJ, flux joueur — cloisonnement vérifié e2e).
+Restent, en placeholders « en construction » : **fiches de personnage** (phase 4),
+**cartes** + upload/déverrouillage (phase 5), **notes** (phase 6). Le contenu de la
+fiche perso dépend du système de JDR maison → à définir avec l'utilisateur.

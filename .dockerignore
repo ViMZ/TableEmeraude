@@ -9,3 +9,4 @@ CLAUDE.md
 .env*.local
 .DS_Store
 fly.toml
+.data

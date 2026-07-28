@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  index,
   integer,
   sqliteTable,
   text,
@@ -90,6 +91,34 @@ export const maps = sqliteTable("maps", {
     .default(sql`(unixepoch())`),
 });
 
+/**
+ * Jet de dé. Journal partagé (visible du MJ et des joueurs du JDR). Le résultat
+ * est généré côté serveur ; `label`/`diceType` sont dénormalisés au moment du jet.
+ */
+export const diceRolls = sqliteTable(
+  "dice_rolls",
+  {
+    id: text("id").primaryKey(),
+    gameId: text("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    diceType: text("dice_type").notNull(),
+    result: integer("result").notNull(),
+    /** Condition évaluée (nullable si aucune) et issue du jet. */
+    op: text("op"),
+    threshold: integer("threshold"),
+    success: integer("success", { mode: "boolean" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [index("dice_rolls_game_created_idx").on(t.gameId, t.createdAt)],
+);
+
 /** Note. `owner` vaut 'mj' ou l'id d'un joueur. */
 export const notes = sqliteTable("notes", {
   id: text("id").primaryKey(),
@@ -109,3 +138,4 @@ export type Player = typeof players.$inferSelect;
 export type CharacterSheet = typeof characterSheets.$inferSelect;
 export type MapRow = typeof maps.$inferSelect;
 export type Note = typeof notes.$inferSelect;
+export type DiceRoll = typeof diceRolls.$inferSelect;

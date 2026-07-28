@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COMPARE_OPS, DICE_TYPES } from "@/lib/dice";
 import { LIMITS } from "./constants";
 
 /**
@@ -11,15 +12,26 @@ const id = z.string().min(1).max(100);
 const name = z.string().max(LIMITS.maxName);
 const text = z.string().max(LIMITS.maxText);
 const num = z.number().finite().min(-LIMITS.numAbs).max(LIMITS.numAbs);
+const dice = z.enum(DICE_TYPES).optional();
+const op = z.enum(COMPARE_OPS).optional();
 
 const attributItem = z.object({
   id,
   name,
   description: text,
   defaultValue: num,
+  dice,
+  op,
 });
-const competenceItem = z.object({ id, name, description: text });
-const aptitudeItem = z.object({ id, name, effect: text });
+const competenceItem = z.object({ id, name, description: text, dice, op });
+const aptitudeItem = z.object({
+  id,
+  name,
+  effect: text,
+  dice,
+  op,
+  threshold: num.optional(),
+});
 
 const items = <T extends z.ZodTypeAny>(item: T) =>
   z.array(item).max(LIMITS.maxItemsPerSection);

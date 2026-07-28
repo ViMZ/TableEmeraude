@@ -17,6 +17,7 @@ const SECTIONS = [
   { key: "joueurs", label: "Joueurs", emoji: "👥", desc: "Profils des joueurs" },
   { key: "cartes", label: "Cartes", emoji: "🗺️", desc: "Cartes et déverrouillage" },
   { key: "fiches", label: "Fiches", emoji: "🧙", desc: "Fiches de personnage" },
+  { key: "des", label: "Dés", emoji: "🎲", desc: "Journal des jets" },
   { key: "notes", label: "Notes", emoji: "📝", desc: "Notes de MJ" },
 ];
 

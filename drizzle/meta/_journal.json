@@ -8,6 +8,20 @@
       "when": 1785227435576,
       "tag": "0000_bright_chamber",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1785243599548,
+      "tag": "0001_natural_warpath",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1785245397528,
+      "tag": "0002_slimy_exiles",
+      "breakpoints": true
     }
   ]
 }

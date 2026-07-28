@@ -53,3 +53,20 @@ frontière de validation des valeurs joueur (défauts injectés, orphelins ignor
 bornes) → robuste aux évolutions du gabarit. Édition : MJ fige attributs/compétences
 (joueur édite valeur/niveau) ; joueur alimente inventaire/armes/armures + aptitudes
 perso. Non fait : consultation des fiches joueur par le MJ.
+
+**Jets de dés** : `src/lib/dice.ts` (types `d4…d100`, `effectiveDice`). Un `dice?`
+est attaché aux items du gabarit (attributs/compétences/aptitudes) et aux items
+joueur (objets/armes/armures/aptitudes perso) ; le joueur override le dé des
+éléments MJ (records `dice`/`baseDice` dans `characterSheets.data`, présence =
+override). Jet **côté serveur** (`rollDice`, `crypto.randomInt`, dé seul sans
+modificateur) → table `dice_rolls`. Journal partagé `RollLog` (`src/components/dice/`)
+rafraîchi par **polling** (~5 s, pas de websockets) : joueur sur sa fiche, MJ sur
+`/mj/[slug]/des`. Le MJ ne lance pas (pas de fiche MJ) → extension future.
+
+**Conditions de réussite** : chaque élément à dé peut porter un opérateur
+(`CompareOp` : `<,≤,=,≥,>,≠`) ; le seuil = la **valeur/niveau** pour attributs/
+compétences, un **seuil fixe** (`threshold`) pour aptitudes/objets/armes/armures.
+MJ définit `op`/`threshold` par défaut, joueur override (records `op`/`baseOp`/
+`baseThreshold` dans `characterSheets.data`). `rollDice` calcule l'issue
+(`evaluate`) et la logue (`op`/`threshold`/`success` sur `dice_rolls`) ; le
+résultat est **coloré** vert/rouge (réussite/échec) dans `RollButton` et `RollLog`.

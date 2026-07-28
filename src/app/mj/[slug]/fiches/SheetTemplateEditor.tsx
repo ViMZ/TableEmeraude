@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { DiceSelect } from "@/components/dice/DiceSelect";
+import { OpSelect } from "@/components/dice/OpSelect";
 import { SECTION_KINDS } from "@/lib/sheets/constants";
 import type {
   AptitudeItem,
@@ -96,6 +98,15 @@ function AttributsBody({
               className={`${smallField} w-20`}
             />
           </label>
+          <DiceSelect
+            value={it.dice ?? null}
+            onChange={(d) => update(it.id, { dice: d ?? undefined })}
+            ariaLabel="Dé de l'attribut"
+          />
+          <OpSelect
+            value={it.op ?? null}
+            onChange={(o) => update(it.id, { op: o ?? undefined })}
+          />
           <button
             type="button"
             onClick={() => set(section.items.filter((x) => x.id !== it.id))}
@@ -154,6 +165,15 @@ function CompetencesBody({
             placeholder="Description"
             className={`${smallField} min-w-0 flex-1`}
           />
+          <DiceSelect
+            value={it.dice ?? null}
+            onChange={(d) => update(it.id, { dice: d ?? undefined })}
+            ariaLabel="Dé de la compétence"
+          />
+          <OpSelect
+            value={it.op ?? null}
+            onChange={(o) => update(it.id, { op: o ?? undefined })}
+          />
           <button
             type="button"
             onClick={() => set(section.items.filter((x) => x.id !== it.id))}
@@ -207,6 +227,24 @@ function AptitudesBody({
             placeholder="Effet"
             className={`${smallField} min-w-0 flex-1`}
           />
+          <DiceSelect
+            value={it.dice ?? null}
+            onChange={(d) => update(it.id, { dice: d ?? undefined })}
+            ariaLabel="Dé de l'aptitude"
+          />
+          <OpSelect
+            value={it.op ?? null}
+            onChange={(o) => update(it.id, { op: o ?? undefined })}
+          />
+          {it.op && (
+            <input
+              type="number"
+              value={it.threshold ?? 0}
+              onChange={(e) => update(it.id, { threshold: num(e.target.value) })}
+              aria-label="Seuil"
+              className={`${smallField} w-16`}
+            />
+          )}
           <button
             type="button"
             onClick={() => set(section.items.filter((x) => x.id !== it.id))}

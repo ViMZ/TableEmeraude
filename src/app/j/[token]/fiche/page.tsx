@@ -4,8 +4,10 @@ import { db } from "@/lib/db";
 import { characterSheets } from "@/lib/db/schema";
 import { getGameByToken, requirePlayer } from "@/lib/auth/dal";
 import { PlayerHeader } from "@/components/joueur/PlayerHeader";
+import { RollLog } from "@/components/dice/RollLog";
 import { coerceData, parseTemplate } from "@/lib/sheets/resolve";
 import { CharacterSheetForm } from "./CharacterSheetForm";
+import { getRecentRolls } from "./dice-actions";
 
 export default async function PlayerFichePage({
   params,
@@ -48,6 +50,10 @@ export default async function PlayerFichePage({
             initialData={coerceData(template, sheet?.data)}
           />
         )}
+
+        <div className="mt-6">
+          <RollLog load={getRecentRolls.bind(null, token)} />
+        </div>
       </main>
     </>
   );

@@ -1,3 +1,9 @@
+import {
+  isCompareOp,
+  isDiceType,
+  type CompareOp,
+  type DiceType,
+} from "@/lib/dice";
 import { LIMITS } from "./constants";
 import { templateSchema } from "./schema";
 import type {
@@ -55,6 +61,48 @@ function itemId(v: unknown): string {
   return typeof v === "string" && v.length > 0 && v.length <= 100 ? v : uid();
 }
 
+/** Dé d'un item joueur : un `DiceType` valide, ou `undefined` (aucun dé). */
+function coerceDice(v: unknown): DiceType | undefined {
+  return isDiceType(v) ? v : undefined;
+}
+function coerceOp(v: unknown): CompareOp | undefined {
+  return isCompareOp(v) ? v : undefined;
+}
+function coerceThreshold(v: unknown): number | undefined {
+  return typeof v === "number" && Number.isFinite(v) ? clampNum(v) : undefined;
+}
+
+/**
+ * Override générique (attributs/compétences/aptitudes de base) : ne conserve que
+ * les clés du gabarit dont la valeur passe `coerce`, ou vaut `null` (réglage
+ * retiré). Présence d'une clé = override ; absence = héritage du gabarit.
+ */
+function coerceOverrideMap<T>(
+  raw: unknown,
+  validIds: Set<string>,
+  coerce: (v: unknown) => T | undefined,
+): Record<string, T | null> | undefined {
+  const src = asRecord(raw);
+  const out: Record<string, T | null> = {};
+  let any = false;
+  for (const id of validIds) {
+    if (!(id in src)) continue;
+    const v = src[id];
+    if (v === null) {
+      out[id] = null;
+      any = true;
+    } else {
+      const c = coerce(v);
+      if (c !== undefined) {
+        out[id] = c;
+        any = true;
+      }
+    }
+  }
+  return any ? out : undefined;
+}
+
+
 function asRecord(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
 }
@@ -73,6 +121,9 @@ const toAptitude = (o: Record<string, unknown>): AptitudeItem => ({
   id: itemId(o.id),
   name: str(o.name, LIMITS.maxName),
   effect: str(o.effect, LIMITS.maxText),
+  dice: coerceDice(o.dice),
+  op: coerceOp(o.op),
+  threshold: coerceThreshold(o.threshold),
 });
 const toInventaire = (o: Record<string, unknown>): InventaireItem => ({
   id: itemId(o.id),
@@ -80,18 +131,27 @@ const toInventaire = (o: Record<string, unknown>): InventaireItem => ({
   name: str(o.name, LIMITS.maxName),
   description: str(o.description, LIMITS.maxText),
   quantity: coerceQty(o.quantity),
+  dice: coerceDice(o.dice),
+  op: coerceOp(o.op),
+  threshold: coerceThreshold(o.threshold),
 });
 const toArme = (o: Record<string, unknown>): ArmeItem => ({
   id: itemId(o.id),
   name: str(o.name, LIMITS.maxName),
   damage: str(o.damage, LIMITS.maxName),
   description: str(o.description, LIMITS.maxText),
+  dice: coerceDice(o.dice),
+  op: coerceOp(o.op),
+  threshold: coerceThreshold(o.threshold),
 });
 const toArmure = (o: Record<string, unknown>): ArmureItem => ({
   id: itemId(o.id),
   name: str(o.name, LIMITS.maxName),
   protection: str(o.protection, LIMITS.maxName),
   description: str(o.description, LIMITS.maxText),
+  dice: coerceDice(o.dice),
+  op: coerceOp(o.op),
+  threshold: coerceThreshold(o.threshold),
 });
 
 /* --------------------- Normalisation des valeurs joueur --------------------- */
@@ -105,7 +165,10 @@ function coerceSection(section: Section, rawData: unknown): SectionData {
       for (const item of section.items) {
         attrs[item.id] = clampNum(src[item.id], clampNum(item.defaultValue));
       }
-      return { attrs };
+      const ids = new Set(section.items.map((i) => i.id));
+      const dice = coerceOverrideMap(rd.dice, ids, coerceDice);
+      const op = coerceOverrideMap(rd.op, ids, coerceOp);
+      return { attrs, ...(dice && { dice }), ...(op && { op }) };
     }
     case "competences": {
       const levels: Record<string, number> = {};
@@ -115,10 +178,24 @@ function coerceSection(section: Section, rawData: unknown): SectionData {
           levels[item.id] = clampNum(src[item.id], 0);
         }
       }
-      return { levels };
+      const ids = new Set(section.items.map((i) => i.id));
+      const dice = coerceOverrideMap(rd.dice, ids, coerceDice);
+      const op = coerceOverrideMap(rd.op, ids, coerceOp);
+      return { levels, ...(dice && { dice }), ...(op && { op }) };
     }
-    case "aptitudes":
-      return { extra: coerceArray(rd.extra, toAptitude) };
+    case "aptitudes": {
+      const extra = coerceArray(rd.extra, toAptitude);
+      const ids = new Set(section.items.map((i) => i.id));
+      const baseDice = coerceOverrideMap(rd.baseDice, ids, coerceDice);
+      const baseOp = coerceOverrideMap(rd.baseOp, ids, coerceOp);
+      const baseThreshold = coerceOverrideMap(rd.baseThreshold, ids, coerceThreshold);
+      return {
+        extra,
+        ...(baseDice && { baseDice }),
+        ...(baseOp && { baseOp }),
+        ...(baseThreshold && { baseThreshold }),
+      };
+    }
     case "inventaire":
       return { items: coerceArray(rd.items, toInventaire) };
     case "armes":

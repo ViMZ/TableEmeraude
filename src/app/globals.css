@@ -1,26 +1,50 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Palette inspirée de Discord.
+ * Fonds sombres en dégradé de gris-bleu, texte clair, accent "Blurple".
+ */
+@theme {
+  /* Accents */
+  --color-blurple: #5865f2;
+  --color-blurple-hover: #4752c4;
+  --color-blurple-active: #3c45a5;
+  --color-green: #23a55a;
+  --color-yellow: #f0b232;
+  --color-red: #f23f43;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  /* Fonds (du plus sombre au plus clair) */
+  --color-base-900: #1e1f22; /* rail latéral / éléments les plus sombres */
+  --color-base-800: #232428;
+  --color-base-700: #2b2d31; /* sidebar / navbar */
+  --color-base-600: #313338; /* surface principale */
+  --color-base-500: #383a40; /* cartes, éléments survolés */
+  --color-base-400: #404249;
+
+  /* Texte */
+  --color-content-strong: #f2f3f5;
+  --color-content: #dbdee1;
+  --color-content-muted: #b5bac1;
+  --color-content-faint: #949ba4;
+
+  --color-divider: #3f4147;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-base-600);
+  color: var(--color-content);
+  font-family: var(--font-sans), "Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+/* Barre de défilement discrète, façon Discord */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-base-900) transparent;
 }

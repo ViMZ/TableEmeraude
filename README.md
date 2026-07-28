@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JDRoad
 
-## Getting Started
+Site web support pour des parties de jeu de rôle (JDR) maison entre amis :
+cartes, fiches de personnage et prises de notes de séance.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router) + **React 19** + **TypeScript**
+- **Tailwind CSS v4** — thème sombre inspiré de Discord (voir `src/app/globals.css`)
+- Déploiement **fly.io** via image Docker (`output: "standalone"`)
+
+## Faire tourner le projet en local
 
 ```bash
+# 1. Installer les dépendances (une seule fois, ou après un changement de package.json)
+npm install
+
+# 2. Lancer le serveur de développement
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ouvre ensuite **http://localhost:3000** dans ton navigateur.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Le mode dev active le **rechargement à chaud** (hot reload) : dès que tu
+enregistres un fichier (`.tsx`, `.css`…), la page se met à jour toute seule dans
+le navigateur, sans avoir à relancer quoi que ce soit. C'est le mode à utiliser
+pour concevoir et voir les modifications en direct.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> La première ouverture d'une page peut prendre quelques secondes : Next.js la
+> compile à la demande. Les suivantes sont instantanées.
 
-## Learn More
+Pour arrêter le serveur : `Ctrl + C` dans le terminal.
 
-To learn more about Next.js, take a look at the following resources:
+### Autres commandes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run build    # build de production (vérifie aussi les erreurs TypeScript)
+npm run start    # sert le build de production en local
+npm run lint     # analyse ESLint
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Structure
 
-## Deploy on Vercel
+```
+src/
+  app/
+    layout.tsx      # layout global (navbar, métadonnées, langue FR)
+    page.tsx        # page d'accueil
+    globals.css     # thème Tailwind / palette Discord
+  components/
+    Navbar.tsx      # barre de navigation
+    Logo.tsx        # logo JDRoad (D20 + route)
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Les sections `/cartes`, `/fiches` et `/notes` sont pour l'instant de simples
+liens dans la navigation — les pages seront conçues au fur et à mesure.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Déploiement sur fly.io
+
+Prérequis : `flyctl` installé et connecté (`fly auth login`).
+
+```bash
+# Première fois : crée l'app (le nom "jdroad" est peut-être déjà pris,
+# fly proposera une alternative ou édite fly.toml).
+fly launch --no-deploy   # réutilise le Dockerfile et fly.toml existants
+
+# Déploiements suivants
+fly deploy
+```
+
+La config `fly.toml` expose le port interne `3000`, force le HTTPS et met la
+machine en veille automatique quand il n'y a pas de trafic (`min_machines_running = 0`).

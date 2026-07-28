@@ -1,0 +1,22 @@
+# Configuration fly.io pour JDRoad
+# Ajuste "app" et "primary_region" avant le premier déploiement,
+# ou laisse `fly launch` les renseigner automatiquement.
+app = "jdroad"
+primary_region = "cdg" # Paris
+
+[build]
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[env]
+  NEXT_TELEMETRY_DISABLED = "1"

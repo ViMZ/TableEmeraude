@@ -76,6 +76,7 @@ const toAptitude = (o: Record<string, unknown>): AptitudeItem => ({
 });
 const toInventaire = (o: Record<string, unknown>): InventaireItem => ({
   id: itemId(o.id),
+  emoji: str(o.emoji, LIMITS.maxEmoji),
   name: str(o.name, LIMITS.maxName),
   description: str(o.description, LIMITS.maxText),
   quantity: coerceQty(o.quantity),

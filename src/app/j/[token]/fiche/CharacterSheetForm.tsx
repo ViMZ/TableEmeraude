@@ -22,6 +22,7 @@ import type {
   SheetData,
   SheetTemplate,
 } from "@/lib/sheets/types";
+import { EmojiPicker } from "./EmojiPicker";
 import { saveCharacterSheet, type SheetActionState } from "./actions";
 
 const initial: SheetActionState = {};
@@ -153,7 +154,7 @@ function AptitudesView({
             value={it.name}
             onChange={(e) => update(it.id, { name: e.target.value })}
             placeholder="Nom"
-            className={`${smallField} w-40`}
+            className={`${smallField} min-w-[10rem] flex-1`}
           />
           <input
             value={it.effect}
@@ -186,6 +187,120 @@ function AptitudesView({
   );
 }
 
+function InventaireCard({
+  item,
+  onEdit,
+  onRemove,
+}: {
+  item: InventaireItem;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="flex gap-3 rounded-lg border border-divider bg-base-800 p-3">
+      <div className="text-2xl leading-none">{item.emoji || "📦"}</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <h4 className="break-words font-semibold text-content-strong">
+            {item.name || "Sans nom"}
+          </h4>
+          {item.quantity !== 1 && (
+            <span className="rounded bg-base-500 px-1.5 py-0.5 text-xs font-medium text-content-muted">
+              ×{item.quantity}
+            </span>
+          )}
+        </div>
+        {item.description && (
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-content-muted">
+            {item.description}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          onClick={onEdit}
+          className={iconBtn}
+          aria-label="Éditer l'objet"
+        >
+          ✏️
+        </button>
+        <button
+          type="button"
+          onClick={onRemove}
+          className={`${iconBtn} hover:text-red`}
+          aria-label="Supprimer l'objet"
+        >
+          🗑
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function InventaireEdit({
+  item,
+  onChange,
+  onDone,
+  onRemove,
+}: {
+  item: InventaireItem;
+  onChange: (patch: Partial<InventaireItem>) => void;
+  onDone: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-blurple/60 bg-base-800 p-3">
+      <div className="flex gap-2">
+        <EmojiPicker
+          value={item.emoji}
+          onChange={(emoji) => onChange({ emoji })}
+        />
+        <input
+          value={item.name}
+          onChange={(e) => onChange({ name: e.target.value })}
+          placeholder="Nom de l'objet"
+          className={`${smallField} min-w-0 flex-1`}
+        />
+      </div>
+      <textarea
+        value={item.description}
+        onChange={(e) => onChange({ description: e.target.value })}
+        placeholder="Description"
+        rows={2}
+        className={`${smallField} resize-y`}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <label className="flex items-center gap-1.5 text-sm text-content-faint">
+          Quantité
+          <input
+            type="number"
+            value={item.quantity}
+            onChange={(e) => onChange({ quantity: num(e.target.value) })}
+            className={`${smallField} w-16`}
+          />
+        </label>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onRemove}
+            className="rounded-md px-2 py-1 text-sm font-medium text-content-muted transition-colors hover:text-red"
+          >
+            Supprimer
+          </button>
+          <button
+            type="button"
+            onClick={onDone}
+            className="rounded-md bg-base-500 px-3 py-1 text-sm font-semibold text-content-strong transition-colors hover:bg-base-400"
+          >
+            Terminé
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function InventaireView({
   value,
   onChange,
@@ -193,60 +308,59 @@ function InventaireView({
   value: InventaireData;
   onChange: (v: InventaireData) => void;
 }) {
+  const [editing, setEditing] = useState<Set<string>>(new Set());
+  const setEdit = (id: string, on: boolean) =>
+    setEditing((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
   const update = (id: string, patch: Partial<InventaireItem>) =>
     onChange({
       items: value.items.map((it) => (it.id === id ? { ...it, ...patch } : it)),
     });
+  const remove = (id: string) => {
+    onChange({ items: value.items.filter((x) => x.id !== id) });
+    setEdit(id, false);
+  };
+  const add = () => {
+    const id = uid();
+    onChange({
+      items: [
+        ...value.items,
+        { id, emoji: "", name: "", description: "", quantity: 1 },
+      ],
+    });
+    setEdit(id, true);
+  };
 
   return (
-    <div className="flex flex-col gap-2">
-      {value.items.map((it) => (
-        <div key={it.id} className="flex flex-wrap items-center gap-2">
-          <input
-            value={it.name}
-            onChange={(e) => update(it.id, { name: e.target.value })}
-            placeholder="Objet"
-            className={`${smallField} w-40`}
-          />
-          <input
-            value={it.description}
-            onChange={(e) => update(it.id, { description: e.target.value })}
-            placeholder="Description"
-            className={`${smallField} min-w-0 flex-1`}
-          />
-          <label className="flex items-center gap-1 text-sm text-content-faint">
-            qté
-            <input
-              type="number"
-              value={it.quantity}
-              onChange={(e) => update(it.id, { quantity: num(e.target.value) })}
-              className={`${smallField} w-16`}
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() =>
-              onChange({ items: value.items.filter((x) => x.id !== it.id) })
-            }
-            className={iconBtn}
-            aria-label="Supprimer"
-          >
-            ✕
-          </button>
+    <div className="flex flex-col gap-3">
+      {value.items.length > 0 && (
+        <div className="grid items-start gap-3 sm:grid-cols-2">
+          {value.items.map((it) =>
+            editing.has(it.id) ? (
+              <InventaireEdit
+                key={it.id}
+                item={it}
+                onChange={(patch) => update(it.id, patch)}
+                onDone={() => setEdit(it.id, false)}
+                onRemove={() => remove(it.id)}
+              />
+            ) : (
+              <InventaireCard
+                key={it.id}
+                item={it}
+                onEdit={() => setEdit(it.id, true)}
+                onRemove={() => remove(it.id)}
+              />
+            ),
+          )}
         </div>
-      ))}
-      <button
-        type="button"
-        onClick={() =>
-          onChange({
-            items: [
-              ...value.items,
-              { id: uid(), name: "", description: "", quantity: 1 },
-            ],
-          })
-        }
-        className={addRowBtn}
-      >
+      )}
+      <button type="button" onClick={add} className={addRowBtn}>
         + Ajouter un objet
       </button>
     </div>
@@ -273,7 +387,7 @@ function ArmesView({
             value={it.name}
             onChange={(e) => update(it.id, { name: e.target.value })}
             placeholder="Arme"
-            className={`${smallField} w-40`}
+            className={`${smallField} min-w-[10rem] flex-1`}
           />
           <input
             value={it.damage}
@@ -337,7 +451,7 @@ function ArmuresView({
             value={it.name}
             onChange={(e) => update(it.id, { name: e.target.value })}
             placeholder="Armure"
-            className={`${smallField} w-40`}
+            className={`${smallField} min-w-[10rem] flex-1`}
           />
           <input
             value={it.protection}

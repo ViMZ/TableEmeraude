@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { PlayerNav } from "@/components/joueur/PlayerNav";
 import { logoutPlayer } from "@/app/j/[token]/actions";
 
 /** En-tête de l'espace joueur : logo, nom du JDR, profil et déconnexion. */
@@ -39,6 +40,7 @@ export function PlayerHeader({
           </form>
         </div>
       </div>
+      <PlayerNav token={token} />
     </header>
   );
 }

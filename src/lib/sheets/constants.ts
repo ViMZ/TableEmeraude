@@ -64,6 +64,8 @@ export const LIMITS = {
   maxItemsPerSection: 100,
   maxName: 80,
   maxText: 500,
+  /** Emoji d'objet : quelques caractères (emojis composés/ZWJ possibles). */
+  maxEmoji: 16,
   /** Valeur numérique bornée à ±1 000 000, entière. */
   numAbs: 1_000_000,
 } as const;

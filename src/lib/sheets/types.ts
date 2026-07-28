@@ -90,6 +90,7 @@ export type SheetTemplate = { version: 1; sections: Section[] };
 
 export type InventaireItem = {
   id: string;
+  emoji: string;
   name: string;
   description: string;
   quantity: number;

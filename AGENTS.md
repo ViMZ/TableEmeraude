@@ -41,7 +41,15 @@ prises de notes. Hébergé sur fly.io.
   prête à coller). En prod (fly secrets), la valeur brute est injectée telle quelle.
 
 ## État
-Phases 1-3 faites (fondations, espace MJ, flux joueur — cloisonnement vérifié e2e).
-Restent, en placeholders « en construction » : **fiches de personnage** (phase 4),
-**cartes** + upload/déverrouillage (phase 5), **notes** (phase 6). Le contenu de la
-fiche perso dépend du système de JDR maison → à définir avec l'utilisateur.
+Phases 1-4 faites (fondations, espace MJ, flux joueur, fiches de personnage —
+cloisonnement vérifié e2e). Restent, en placeholders « en construction » :
+**cartes** + upload/déverrouillage (phase 5), **notes** (phase 6).
+
+**Fiches (phase 4)** : `src/lib/sheets/` = système de gabarit (types, schéma Zod,
+normalisation défensive). Le MJ compose un gabarit (sections empilables : attributs,
+compétences, aptitudes, inventaire, armes, armures, jauge courant/max) stocké dans
+`games.config.sheet` ; le joueur remplit `characterSheets.data`. `coerceData` est la
+frontière de validation des valeurs joueur (défauts injectés, orphelins ignorés,
+bornes) → robuste aux évolutions du gabarit. Édition : MJ fige attributs/compétences
+(joueur édite valeur/niveau) ; joueur alimente inventaire/armes/armures + aptitudes
+perso. Non fait : consultation des fiches joueur par le MJ.

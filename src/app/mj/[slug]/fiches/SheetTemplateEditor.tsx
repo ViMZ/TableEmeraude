@@ -1,0 +1,433 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { SECTION_KINDS } from "@/lib/sheets/constants";
+import type {
+  AptitudeItem,
+  AttributItem,
+  AttributsSection,
+  AptitudesSection,
+  CompetenceItem,
+  CompetencesSection,
+  JaugeSection,
+  Section,
+  SectionKind,
+  SheetTemplate,
+} from "@/lib/sheets/types";
+import { saveSheetTemplate, type TemplateActionState } from "./actions";
+
+const initial: TemplateActionState = {};
+
+const field =
+  "w-full rounded-md border border-divider bg-base-900 px-3 py-2 text-content-strong outline-none focus:border-blurple";
+const smallField =
+  "rounded-md border border-divider bg-base-900 px-2 py-1.5 text-sm text-content-strong outline-none focus:border-blurple";
+const primaryBtn =
+  "rounded-md bg-blurple px-4 py-2 font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60";
+const iconBtn =
+  "rounded-md px-2 py-1 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong disabled:opacity-30 disabled:hover:bg-transparent";
+const addRowBtn =
+  "flex items-center gap-1.5 rounded-md border border-dashed border-divider px-3 py-1.5 text-sm font-medium text-content-muted transition-colors hover:border-blurple hover:text-content-strong";
+
+const uid = () => crypto.randomUUID();
+
+/** Lit un nombre depuis un input, en retombant sur 0 si vide/invalide. */
+function num(value: string): number {
+  const n = Number(value);
+  return value !== "" && Number.isFinite(n) ? n : 0;
+}
+
+/** Crée une section vierge du type demandé. */
+function makeSection(kind: SectionKind): Section {
+  const id = uid();
+  switch (kind) {
+    case "attributs":
+      return { id, kind, title: "Attributs", items: [] };
+    case "competences":
+      return { id, kind, title: "Compétences", levelEnabled: true, items: [] };
+    case "aptitudes":
+      return { id, kind, title: "Aptitudes", items: [] };
+    case "inventaire":
+      return { id, kind, title: "Inventaire" };
+    case "armes":
+      return { id, kind, title: "Armes" };
+    case "armures":
+      return { id, kind, title: "Armures" };
+    case "jauge":
+      return { id, kind, title: "Points de vie", max: 10, defaultValue: 10 };
+  }
+}
+
+/* ------------------------------ Corps par type ------------------------------ */
+
+function AttributsBody({
+  section,
+  onChange,
+}: {
+  section: AttributsSection;
+  onChange: (s: AttributsSection) => void;
+}) {
+  const set = (items: AttributItem[]) => onChange({ ...section, items });
+  const update = (id: string, patch: Partial<AttributItem>) =>
+    set(section.items.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+
+  return (
+    <div className="flex flex-col gap-2">
+      {section.items.map((it) => (
+        <div key={it.id} className="flex flex-wrap items-center gap-2">
+          <input
+            value={it.name}
+            onChange={(e) => update(it.id, { name: e.target.value })}
+            placeholder="Nom (ex. Force)"
+            className={`${smallField} w-40`}
+          />
+          <input
+            value={it.description}
+            onChange={(e) => update(it.id, { description: e.target.value })}
+            placeholder="Description"
+            className={`${smallField} min-w-0 flex-1`}
+          />
+          <label className="flex items-center gap-1 text-sm text-content-faint">
+            défaut
+            <input
+              type="number"
+              value={it.defaultValue}
+              onChange={(e) => update(it.id, { defaultValue: num(e.target.value) })}
+              className={`${smallField} w-20`}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => set(section.items.filter((x) => x.id !== it.id))}
+            className={iconBtn}
+            aria-label="Supprimer l'attribut"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          set([...section.items, { id: uid(), name: "", description: "", defaultValue: 0 }])
+        }
+        className={addRowBtn}
+      >
+        + Ajouter un attribut
+      </button>
+    </div>
+  );
+}
+
+function CompetencesBody({
+  section,
+  onChange,
+}: {
+  section: CompetencesSection;
+  onChange: (s: CompetencesSection) => void;
+}) {
+  const set = (items: CompetenceItem[]) => onChange({ ...section, items });
+  const update = (id: string, patch: Partial<CompetenceItem>) =>
+    set(section.items.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex items-center gap-2 text-sm text-content-muted">
+        <input
+          type="checkbox"
+          checked={section.levelEnabled}
+          onChange={(e) => onChange({ ...section, levelEnabled: e.target.checked })}
+        />
+        Niveau éditable par le joueur
+      </label>
+      {section.items.map((it) => (
+        <div key={it.id} className="flex flex-wrap items-center gap-2">
+          <input
+            value={it.name}
+            onChange={(e) => update(it.id, { name: e.target.value })}
+            placeholder="Nom (ex. Discrétion)"
+            className={`${smallField} w-40`}
+          />
+          <input
+            value={it.description}
+            onChange={(e) => update(it.id, { description: e.target.value })}
+            placeholder="Description"
+            className={`${smallField} min-w-0 flex-1`}
+          />
+          <button
+            type="button"
+            onClick={() => set(section.items.filter((x) => x.id !== it.id))}
+            className={iconBtn}
+            aria-label="Supprimer la compétence"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          set([...section.items, { id: uid(), name: "", description: "" }])
+        }
+        className={addRowBtn}
+      >
+        + Ajouter une compétence
+      </button>
+    </div>
+  );
+}
+
+function AptitudesBody({
+  section,
+  onChange,
+}: {
+  section: AptitudesSection;
+  onChange: (s: AptitudesSection) => void;
+}) {
+  const set = (items: AptitudeItem[]) => onChange({ ...section, items });
+  const update = (id: string, patch: Partial<AptitudeItem>) =>
+    set(section.items.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-content-faint">
+        Aptitudes de base. Le joueur pourra ajouter les siennes.
+      </p>
+      {section.items.map((it) => (
+        <div key={it.id} className="flex flex-wrap items-center gap-2">
+          <input
+            value={it.name}
+            onChange={(e) => update(it.id, { name: e.target.value })}
+            placeholder="Nom"
+            className={`${smallField} w-40`}
+          />
+          <input
+            value={it.effect}
+            onChange={(e) => update(it.id, { effect: e.target.value })}
+            placeholder="Effet"
+            className={`${smallField} min-w-0 flex-1`}
+          />
+          <button
+            type="button"
+            onClick={() => set(section.items.filter((x) => x.id !== it.id))}
+            className={iconBtn}
+            aria-label="Supprimer l'aptitude"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => set([...section.items, { id: uid(), name: "", effect: "" }])}
+        className={addRowBtn}
+      >
+        + Ajouter une aptitude
+      </button>
+    </div>
+  );
+}
+
+function JaugeBody({
+  section,
+  onChange,
+}: {
+  section: JaugeSection;
+  onChange: (s: JaugeSection) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <label className="flex items-center gap-2 text-sm text-content-muted">
+        Maximum
+        <input
+          type="number"
+          value={section.max}
+          onChange={(e) => onChange({ ...section, max: num(e.target.value) })}
+          className={`${smallField} w-24`}
+        />
+      </label>
+      <label className="flex items-center gap-2 text-sm text-content-muted">
+        Valeur de départ
+        <input
+          type="number"
+          value={section.defaultValue}
+          onChange={(e) => onChange({ ...section, defaultValue: num(e.target.value) })}
+          className={`${smallField} w-24`}
+        />
+      </label>
+    </div>
+  );
+}
+
+/* ------------------------------ Carte de section ------------------------------ */
+
+function SectionCard({
+  section,
+  index,
+  total,
+  onChange,
+  onRemove,
+  onMove,
+}: {
+  section: Section;
+  index: number;
+  total: number;
+  onChange: (s: Section) => void;
+  onRemove: () => void;
+  onMove: (dir: -1 | 1) => void;
+}) {
+  const meta = SECTION_KINDS.find((k) => k.kind === section.kind);
+
+  return (
+    <div className="rounded-xl border border-divider bg-base-700 p-4">
+      <div className="mb-3 flex items-center gap-2">
+        <span className="text-lg" aria-hidden>
+          {meta?.emoji}
+        </span>
+        <input
+          value={section.title}
+          onChange={(e) => onChange({ ...section, title: e.target.value })}
+          placeholder={meta?.label}
+          className={`${field} flex-1 font-semibold`}
+        />
+        <span className="hidden text-xs text-content-faint sm:inline">
+          {meta?.label}
+        </span>
+        <div className="ml-auto flex items-center">
+          <button
+            type="button"
+            onClick={() => onMove(-1)}
+            disabled={index === 0}
+            className={iconBtn}
+            aria-label="Monter"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            onClick={() => onMove(1)}
+            disabled={index === total - 1}
+            className={iconBtn}
+            aria-label="Descendre"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            className={`${iconBtn} hover:text-red`}
+            aria-label="Supprimer la section"
+          >
+            🗑
+          </button>
+        </div>
+      </div>
+
+      {section.kind === "attributs" && (
+        <AttributsBody section={section} onChange={onChange} />
+      )}
+      {section.kind === "competences" && (
+        <CompetencesBody section={section} onChange={onChange} />
+      )}
+      {section.kind === "aptitudes" && (
+        <AptitudesBody section={section} onChange={onChange} />
+      )}
+      {section.kind === "jauge" && (
+        <JaugeBody section={section} onChange={onChange} />
+      )}
+      {(section.kind === "inventaire" ||
+        section.kind === "armes" ||
+        section.kind === "armures") && (
+        <p className="text-sm text-content-faint">
+          Section libre : le joueur y ajoutera ses propres lignes.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------ Éditeur complet ------------------------------ */
+
+export function SheetTemplateEditor({
+  slug,
+  initialTemplate,
+}: {
+  slug: string;
+  initialTemplate: SheetTemplate;
+}) {
+  const [sections, setSections] = useState<Section[]>(initialTemplate.sections);
+  const [state, action, pending] = useActionState(saveSheetTemplate, initial);
+
+  const replace = (s: Section) =>
+    setSections((prev) => prev.map((x) => (x.id === s.id ? s : x)));
+  const remove = (id: string) =>
+    setSections((prev) => prev.filter((x) => x.id !== id));
+  const move = (index: number, dir: -1 | 1) =>
+    setSections((prev) => {
+      const next = [...prev];
+      const j = index + dir;
+      if (j < 0 || j >= next.length) return prev;
+      [next[index], next[j]] = [next[j], next[index]];
+      return next;
+    });
+
+  const template: SheetTemplate = { version: 1, sections };
+
+  return (
+    <form action={action} className="mt-6 flex flex-col gap-4">
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="template" value={JSON.stringify(template)} />
+
+      {sections.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-divider p-6 text-center text-sm text-content-muted">
+          Aucune section pour l&apos;instant. Ajoute-en une ci-dessous pour
+          composer la fiche de ce JDR.
+        </p>
+      ) : (
+        sections.map((s, i) => (
+          <SectionCard
+            key={s.id}
+            section={s}
+            index={i}
+            total={sections.length}
+            onChange={replace}
+            onRemove={() => remove(s.id)}
+            onMove={(dir) => move(i, dir)}
+          />
+        ))
+      )}
+
+      <div className="rounded-xl border border-divider bg-base-700/50 p-4">
+        <p className="mb-2 text-sm font-semibold text-content-strong">
+          Ajouter une section
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {SECTION_KINDS.map((k) => (
+            <button
+              key={k.kind}
+              type="button"
+              onClick={() => setSections((prev) => [...prev, makeSection(k.kind)])}
+              title={k.desc}
+              className="flex items-center gap-1.5 rounded-md bg-base-500 px-3 py-1.5 text-sm font-medium text-content-strong transition-colors hover:bg-base-400"
+            >
+              <span aria-hidden>{k.emoji}</span>
+              {k.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={pending} className={primaryBtn}>
+          {pending ? "Enregistrement…" : "Enregistrer le gabarit"}
+        </button>
+        {state.error && (
+          <span className="text-sm font-medium text-red">{state.error}</span>
+        )}
+        {state.ok && !pending && (
+          <span className="text-sm font-medium text-green">Gabarit enregistré ✓</span>
+        )}
+      </div>
+    </form>
+  );
+}

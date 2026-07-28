@@ -1,17 +1,54 @@
-import { PlayerSectionStub } from "@/components/joueur/PlayerSectionStub";
+import { eq } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { characterSheets } from "@/lib/db/schema";
+import { getGameByToken, requirePlayer } from "@/lib/auth/dal";
+import { PlayerHeader } from "@/components/joueur/PlayerHeader";
+import { coerceData, parseTemplate } from "@/lib/sheets/resolve";
+import { CharacterSheetForm } from "./CharacterSheetForm";
 
-export default async function Page({
+export default async function PlayerFichePage({
   params,
 }: {
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  const game = await getGameByToken(token);
+  if (!game) notFound();
+
+  const { player } = await requirePlayer(game.id, token);
+  const template = parseTemplate(game.config);
+  const sheet = db
+    .select()
+    .from(characterSheets)
+    .where(eq(characterSheets.playerId, player.id))
+    .get();
+
   return (
-    <PlayerSectionStub
-      token={token}
-      emoji="🧙"
-      titre="Ma fiche de personnage"
-      description="Bientôt : édite ta fiche de personnage adaptée à ce JDR."
-    />
+    <>
+      <PlayerHeader
+        token={token}
+        gameId={game.id}
+        gameName={game.name}
+        playerName={player.name}
+      />
+      <main className="mx-auto max-w-4xl px-4 py-6">
+        <h1 className="text-2xl font-bold text-content-strong">
+          Ma fiche de personnage
+        </h1>
+        {!template || template.sections.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-dashed border-divider p-6 text-center text-sm text-content-muted">
+            Le MJ n&apos;a pas encore configuré la fiche de ce JDR. Reviens plus
+            tard&nbsp;!
+          </p>
+        ) : (
+          <CharacterSheetForm
+            token={token}
+            template={template}
+            initialData={coerceData(template, sheet?.data)}
+          />
+        )}
+      </main>
+    </>
   );
 }

@@ -6,12 +6,12 @@ import { OpSelect } from "@/components/dice/OpSelect";
 import { SECTION_KINDS } from "@/lib/sheets/constants";
 import type {
   AptitudeItem,
+  AptitudesSection,
   AttributItem,
   AttributsSection,
-  AptitudesSection,
-  CompetenceItem,
-  CompetencesSection,
   JaugeSection,
+  ModificateurItem,
+  ModificateursSection,
   Section,
   SectionKind,
   SheetTemplate,
@@ -19,6 +19,9 @@ import type {
 import { saveSheetTemplate, type TemplateActionState } from "./actions";
 
 const initial: TemplateActionState = {};
+
+/** Attribut proposé comme cible de modificateur. */
+type AttrOption = { id: string; name: string };
 
 const field =
   "w-full rounded-md border border-divider bg-base-900 px-3 py-2 text-content-strong outline-none focus:border-blurple";
@@ -45,10 +48,10 @@ function makeSection(kind: SectionKind): Section {
   switch (kind) {
     case "attributs":
       return { id, kind, title: "Attributs", items: [] };
-    case "competences":
-      return { id, kind, title: "Compétences", levelEnabled: true, items: [] };
     case "aptitudes":
-      return { id, kind, title: "Aptitudes", items: [] };
+      return { id, kind, title: "Compétences", items: [] };
+    case "modificateurs":
+      return { id, kind, title: "Modificateurs", items: [] };
     case "inventaire":
       return { id, kind, title: "Inventaire" };
     case "armes":
@@ -130,73 +133,6 @@ function AttributsBody({
   );
 }
 
-function CompetencesBody({
-  section,
-  onChange,
-}: {
-  section: CompetencesSection;
-  onChange: (s: CompetencesSection) => void;
-}) {
-  const set = (items: CompetenceItem[]) => onChange({ ...section, items });
-  const update = (id: string, patch: Partial<CompetenceItem>) =>
-    set(section.items.map((it) => (it.id === id ? { ...it, ...patch } : it)));
-
-  return (
-    <div className="flex flex-col gap-2">
-      <label className="flex items-center gap-2 text-sm text-content-muted">
-        <input
-          type="checkbox"
-          checked={section.levelEnabled}
-          onChange={(e) => onChange({ ...section, levelEnabled: e.target.checked })}
-        />
-        Niveau éditable par le joueur
-      </label>
-      {section.items.map((it) => (
-        <div key={it.id} className="flex flex-wrap items-center gap-2">
-          <input
-            value={it.name}
-            onChange={(e) => update(it.id, { name: e.target.value })}
-            placeholder="Nom (ex. Discrétion)"
-            className={`${smallField} w-40`}
-          />
-          <input
-            value={it.description}
-            onChange={(e) => update(it.id, { description: e.target.value })}
-            placeholder="Description"
-            className={`${smallField} min-w-0 flex-1`}
-          />
-          <DiceSelect
-            value={it.dice ?? null}
-            onChange={(d) => update(it.id, { dice: d ?? undefined })}
-            ariaLabel="Dé de la compétence"
-          />
-          <OpSelect
-            value={it.op ?? null}
-            onChange={(o) => update(it.id, { op: o ?? undefined })}
-          />
-          <button
-            type="button"
-            onClick={() => set(section.items.filter((x) => x.id !== it.id))}
-            className={iconBtn}
-            aria-label="Supprimer la compétence"
-          >
-            ✕
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        onClick={() =>
-          set([...section.items, { id: uid(), name: "", description: "" }])
-        }
-        className={addRowBtn}
-      >
-        + Ajouter une compétence
-      </button>
-    </div>
-  );
-}
-
 function AptitudesBody({
   section,
   onChange,
@@ -211,7 +147,7 @@ function AptitudesBody({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm text-content-faint">
-        Aptitudes de base. Le joueur pourra ajouter les siennes.
+        Compétences de base. Le joueur pourra ajouter les siennes.
       </p>
       {section.items.map((it) => (
         <div key={it.id} className="flex flex-wrap items-center gap-2">
@@ -230,7 +166,7 @@ function AptitudesBody({
           <DiceSelect
             value={it.dice ?? null}
             onChange={(d) => update(it.id, { dice: d ?? undefined })}
-            ariaLabel="Dé de l'aptitude"
+            ariaLabel="Dé de la compétence"
           />
           <OpSelect
             value={it.op ?? null}
@@ -249,7 +185,7 @@ function AptitudesBody({
             type="button"
             onClick={() => set(section.items.filter((x) => x.id !== it.id))}
             className={iconBtn}
-            aria-label="Supprimer l'aptitude"
+            aria-label="Supprimer la compétence"
           >
             ✕
           </button>
@@ -260,7 +196,90 @@ function AptitudesBody({
         onClick={() => set([...section.items, { id: uid(), name: "", effect: "" }])}
         className={addRowBtn}
       >
-        + Ajouter une aptitude
+        + Ajouter une compétence
+      </button>
+    </div>
+  );
+}
+
+function ModificateursBody({
+  section,
+  onChange,
+  attributs,
+}: {
+  section: ModificateursSection;
+  onChange: (s: ModificateursSection) => void;
+  attributs: AttrOption[];
+}) {
+  const set = (items: ModificateurItem[]) => onChange({ ...section, items });
+  const update = (id: string, patch: Partial<ModificateurItem>) =>
+    set(section.items.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-content-faint">
+        Modificateurs de base. Le joueur pourra ajouter les siens.
+      </p>
+      {section.items.map((it) => (
+        <div key={it.id} className="flex flex-wrap items-center gap-2">
+          <input
+            value={it.name}
+            onChange={(e) => update(it.id, { name: e.target.value })}
+            placeholder="Nom (ex. Armure lourde)"
+            className={`${smallField} w-40`}
+          />
+          <select
+            value={it.sign}
+            onChange={(e) =>
+              update(it.id, { sign: e.target.value === "-" ? "-" : "+" })
+            }
+            aria-label="Signe"
+            className={smallField}
+          >
+            <option value="+">+</option>
+            <option value="-">−</option>
+          </select>
+          <input
+            type="number"
+            value={it.value}
+            onChange={(e) => update(it.id, { value: num(e.target.value) })}
+            aria-label="Valeur"
+            className={`${smallField} w-20`}
+          />
+          <select
+            value={it.targetAttrId}
+            onChange={(e) => update(it.id, { targetAttrId: e.target.value })}
+            aria-label="Attribut ciblé"
+            className={`${smallField} min-w-[9rem] flex-1`}
+          >
+            <option value="">— attribut ciblé —</option>
+            {attributs.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name || "(sans nom)"}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => set(section.items.filter((x) => x.id !== it.id))}
+            className={iconBtn}
+            aria-label="Supprimer le modificateur"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          set([
+            ...section.items,
+            { id: uid(), name: "", value: 0, sign: "+", targetAttrId: "" },
+          ])
+        }
+        className={addRowBtn}
+      >
+        + Ajouter un modificateur
       </button>
     </div>
   );
@@ -303,6 +322,7 @@ function SectionCard({
   section,
   index,
   total,
+  attributs,
   onChange,
   onRemove,
   onMove,
@@ -310,6 +330,7 @@ function SectionCard({
   section: Section;
   index: number;
   total: number;
+  attributs: AttrOption[];
   onChange: (s: Section) => void;
   onRemove: () => void;
   onMove: (dir: -1 | 1) => void;
@@ -364,11 +385,15 @@ function SectionCard({
       {section.kind === "attributs" && (
         <AttributsBody section={section} onChange={onChange} />
       )}
-      {section.kind === "competences" && (
-        <CompetencesBody section={section} onChange={onChange} />
-      )}
       {section.kind === "aptitudes" && (
         <AptitudesBody section={section} onChange={onChange} />
+      )}
+      {section.kind === "modificateurs" && (
+        <ModificateursBody
+          section={section}
+          onChange={onChange}
+          attributs={attributs}
+        />
       )}
       {section.kind === "jauge" && (
         <JaugeBody section={section} onChange={onChange} />
@@ -409,6 +434,11 @@ export function SheetTemplateEditor({
       return next;
     });
 
+  // Attributs disponibles comme cibles de modificateurs.
+  const attributs: AttrOption[] = sections
+    .filter((s) => s.kind === "attributs")
+    .flatMap((s) => s.items.map((it) => ({ id: it.id, name: it.name })));
+
   const template: SheetTemplate = { version: 1, sections };
 
   return (
@@ -428,6 +458,7 @@ export function SheetTemplateEditor({
             section={s}
             index={i}
             total={sections.length}
+            attributs={attributs}
             onChange={replace}
             onRemove={() => remove(s.id)}
             onMove={(dir) => move(i, dir)}

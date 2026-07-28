@@ -8,15 +8,19 @@
  *   `characterSheets.data`, indexées par l'`id` de section du gabarit.
  *
  * Ce fichier ne contient que des types (utilisable côté client et serveur).
+ *
+ * NB : le kind `aptitudes` est affiché « Compétences » (section à jets). Les
+ * « Modificateurs » (kind `modificateurs`) altèrent la valeur cible des jets
+ * d'attributs, sans jet propre.
  */
 
 import type { CompareOp, DiceType } from "@/lib/dice";
 
-/** Les sept types de section proposés au MJ. */
+/** Types de section proposés au MJ. */
 export type SectionKind =
   | "attributs"
-  | "competences"
   | "aptitudes"
+  | "modificateurs"
   | "inventaire"
   | "armes"
   | "armures"
@@ -34,21 +38,14 @@ export type AttributItem = {
   defaultValue: number;
   /** Dé par défaut attribué par le MJ (le joueur peut l'override). */
   dice?: DiceType;
-  /** Opérateur de condition (le seuil = la valeur de l'attribut). */
+  /** Opérateur de condition (seuil = valeur de l'attribut + modificateurs). */
   op?: CompareOp;
 };
 
-/** Compétence : nom + description figés ; niveau (optionnel) édité par le joueur. */
-export type CompetenceItem = {
-  id: string;
-  name: string;
-  description: string;
-  dice?: DiceType;
-  /** Opérateur de condition (le seuil = le niveau de la compétence). */
-  op?: CompareOp;
-};
-
-/** Aptitude : nom + effet. Utilisé pour les aptitudes de base (MJ) et perso (joueur). */
+/**
+ * Compétence (kind `aptitudes`) : nom + effet, avec jet + condition. Utilisé
+ * pour les compétences de base (MJ) et perso (joueur).
+ */
 export type AptitudeItem = {
   id: string;
   name: string;
@@ -59,6 +56,16 @@ export type AptitudeItem = {
   threshold?: number;
 };
 
+/** Modificateur : altère (±valeur) un attribut ciblé. Aucun jet. */
+export type ModificateurItem = {
+  id: string;
+  name: string;
+  value: number;
+  sign: "+" | "-";
+  /** Id de l'attribut ciblé ("" si non défini). */
+  targetAttrId: string;
+};
+
 /* ----------------------------- Sections ----------------------------- */
 
 export type AttributsSection = SectionBase & {
@@ -66,15 +73,16 @@ export type AttributsSection = SectionBase & {
   items: AttributItem[];
 };
 
-export type CompetencesSection = SectionBase & {
-  kind: "competences";
-  levelEnabled: boolean;
-  items: CompetenceItem[];
-};
-
+/** Section « Compétences » (jets). */
 export type AptitudesSection = SectionBase & {
   kind: "aptitudes";
   items: AptitudeItem[];
+};
+
+/** Section « Modificateurs » (altère les attributs). */
+export type ModificateursSection = SectionBase & {
+  kind: "modificateurs";
+  items: ModificateurItem[];
 };
 
 export type InventaireSection = SectionBase & { kind: "inventaire" };
@@ -90,8 +98,8 @@ export type JaugeSection = SectionBase & {
 
 export type Section =
   | AttributsSection
-  | CompetencesSection
   | AptitudesSection
+  | ModificateursSection
   | InventaireSection
   | ArmesSection
   | ArmuresSection
@@ -135,9 +143,8 @@ export type ArmureItem = {
 /* --------------------------- Valeurs joueur --------------------------- */
 
 /**
- * Overrides de dés côté joueur pour les éléments définis par le MJ. La
- * **présence** d'une clé signifie un override : `null` = dé retiré, absent =
- * le joueur hérite du dé du gabarit.
+ * Overrides côté joueur pour les éléments définis par le MJ. La **présence**
+ * d'une clé signifie un override : `null` = retiré, absent = héritage du gabarit.
  */
 export type DiceOverride = Record<string, DiceType | null>;
 export type OpOverride = Record<string, CompareOp | null>;
@@ -148,17 +155,13 @@ export type AttributsData = {
   dice?: DiceOverride;
   op?: OpOverride;
 };
-export type CompetencesData = {
-  levels: Record<string, number>;
-  dice?: DiceOverride;
-  op?: OpOverride;
-};
 export type AptitudesData = {
   extra: AptitudeItem[];
   baseDice?: DiceOverride;
   baseOp?: OpOverride;
   baseThreshold?: NumOverride;
 };
+export type ModificateursData = { extra: ModificateurItem[] };
 export type InventaireData = { items: InventaireItem[] };
 export type ArmesData = { items: ArmeItem[] };
 export type ArmuresData = { items: ArmureItem[] };
@@ -166,8 +169,8 @@ export type JaugeData = { current: number };
 
 export type SectionData =
   | AttributsData
-  | CompetencesData
   | AptitudesData
+  | ModificateursData
   | InventaireData
   | ArmesData
   | ArmuresData

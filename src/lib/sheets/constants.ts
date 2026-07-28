@@ -17,16 +17,16 @@ export const SECTION_KINDS: {
     desc: "Lignes figées ; le joueur n'édite que la valeur.",
   },
   {
-    kind: "competences",
+    kind: "aptitudes",
     label: "Compétences",
     emoji: "🎯",
-    desc: "Lignes figées ; niveau éditable optionnel.",
+    desc: "Jets nommés (nom + effet) ; le joueur ajoute les siennes.",
   },
   {
-    kind: "aptitudes",
-    label: "Aptitudes",
-    emoji: "✨",
-    desc: "Aptitudes de base ; le joueur ajoute les siennes.",
+    kind: "modificateurs",
+    label: "Modificateurs",
+    emoji: "➕",
+    desc: "Altèrent la valeur cible d'un attribut (±). Aucun jet.",
   },
   {
     kind: "inventaire",

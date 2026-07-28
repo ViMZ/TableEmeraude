@@ -23,7 +23,6 @@ const attributItem = z.object({
   dice,
   op,
 });
-const competenceItem = z.object({ id, name, description: text, dice, op });
 const aptitudeItem = z.object({
   id,
   name,
@@ -32,20 +31,26 @@ const aptitudeItem = z.object({
   op,
   threshold: num.optional(),
 });
+const modificateurItem = z.object({
+  id,
+  name,
+  value: num,
+  sign: z.enum(["+", "-"]),
+  targetAttrId: z.string().max(100),
+});
 
 const items = <T extends z.ZodTypeAny>(item: T) =>
   z.array(item).max(LIMITS.maxItemsPerSection);
 
 const section = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("attributs"), id, title: name, items: items(attributItem) }),
+  z.object({ kind: z.literal("aptitudes"), id, title: name, items: items(aptitudeItem) }),
   z.object({
-    kind: z.literal("competences"),
+    kind: z.literal("modificateurs"),
     id,
     title: name,
-    levelEnabled: z.boolean(),
-    items: items(competenceItem),
+    items: items(modificateurItem),
   }),
-  z.object({ kind: z.literal("aptitudes"), id, title: name, items: items(aptitudeItem) }),
   z.object({ kind: z.literal("inventaire"), id, title: name }),
   z.object({ kind: z.literal("armes"), id, title: name }),
   z.object({ kind: z.literal("armures"), id, title: name }),

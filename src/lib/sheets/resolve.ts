@@ -11,6 +11,7 @@ import type {
   ArmeItem,
   ArmureItem,
   InventaireItem,
+  ModificateurItem,
   Section,
   SectionData,
   SheetData,
@@ -153,6 +154,14 @@ const toArmure = (o: Record<string, unknown>): ArmureItem => ({
   op: coerceOp(o.op),
   threshold: coerceThreshold(o.threshold),
 });
+const toModificateur = (o: Record<string, unknown>): ModificateurItem => ({
+  id: itemId(o.id),
+  name: str(o.name, LIMITS.maxName),
+  value: Math.abs(clampNum(o.value)),
+  sign: o.sign === "-" ? "-" : "+",
+  targetAttrId:
+    typeof o.targetAttrId === "string" ? o.targetAttrId.slice(0, 100) : "",
+});
 
 /* --------------------- Normalisation des valeurs joueur --------------------- */
 
@@ -170,19 +179,8 @@ function coerceSection(section: Section, rawData: unknown): SectionData {
       const op = coerceOverrideMap(rd.op, ids, coerceOp);
       return { attrs, ...(dice && { dice }), ...(op && { op }) };
     }
-    case "competences": {
-      const levels: Record<string, number> = {};
-      if (section.levelEnabled) {
-        const src = asRecord(rd.levels);
-        for (const item of section.items) {
-          levels[item.id] = clampNum(src[item.id], 0);
-        }
-      }
-      const ids = new Set(section.items.map((i) => i.id));
-      const dice = coerceOverrideMap(rd.dice, ids, coerceDice);
-      const op = coerceOverrideMap(rd.op, ids, coerceOp);
-      return { levels, ...(dice && { dice }), ...(op && { op }) };
-    }
+    case "modificateurs":
+      return { extra: coerceArray(rd.extra, toModificateur) };
     case "aptitudes": {
       const extra = coerceArray(rd.extra, toAptitude);
       const ids = new Set(section.items.map((i) => i.id));

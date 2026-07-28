@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DiceSelect } from "@/components/dice/DiceSelect";
 import { OpSelect } from "@/components/dice/OpSelect";
 import { RollButton } from "@/components/dice/RollButton";
@@ -15,27 +15,24 @@ import type {
   ArmuresData,
   AttributsData,
   AttributsSection,
-  CompetencesData,
-  CompetencesSection,
   InventaireData,
   InventaireItem,
   JaugeData,
   JaugeSection,
+  ModificateurItem,
+  ModificateursData,
+  ModificateursSection,
   Section,
   SectionData,
   SheetData,
   SheetTemplate,
 } from "@/lib/sheets/types";
 import { EmojiPicker } from "./EmojiPicker";
-import { saveCharacterSheet, type SheetActionState } from "./actions";
+import { saveCharacterSheet } from "./actions";
 import { rollDice } from "./dice-actions";
-
-const initial: SheetActionState = {};
 
 const smallField =
   "rounded-md border border-divider bg-base-900 px-2 py-1.5 text-sm text-content-strong outline-none focus:border-blurple";
-const primaryBtn =
-  "rounded-md bg-blurple px-4 py-2 font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60";
 const iconBtn =
   "rounded-md px-2 py-1 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong";
 const addRowBtn =
@@ -49,6 +46,8 @@ function num(value: string): number {
   const n = Number(value);
   return value !== "" && Number.isFinite(n) ? n : 0;
 }
+
+type AttrOption = { id: string; name: string };
 
 type RollResult = { result: number; success: boolean | null };
 type RollFn = (
@@ -109,100 +108,167 @@ function AttributsView({
   value,
   onChange,
   roll,
+  mods,
 }: {
   section: AttributsSection;
   value: AttributsData;
   onChange: (v: AttributsData) => void;
   roll: RollFn;
+  /** Somme des modificateurs par id d'attribut. */
+  mods: Record<string, number>;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      {section.items.map((it) => (
-        <div key={it.id} className="flex flex-wrap items-center gap-3">
-          <div className="min-w-[8rem] flex-1">
-            <span className="font-medium text-content-strong">{it.name}</span>
-            {it.description && (
-              <span className="ml-2 text-sm text-content-faint">
-                {it.description}
-              </span>
-            )}
+      {section.items.map((it) => {
+        const base = value.attrs[it.id] ?? 0;
+        const mod = mods[it.id] ?? 0;
+        const effective = base + mod;
+        return (
+          <div key={it.id} className="flex flex-wrap items-center gap-3">
+            <div className="min-w-[8rem] flex-1">
+              <span className="font-medium text-content-strong">{it.name}</span>
+              {it.description && (
+                <span className="ml-2 text-sm text-content-faint">
+                  {it.description}
+                </span>
+              )}
+            </div>
+            <input
+              type="number"
+              value={base}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  attrs: { ...value.attrs, [it.id]: num(e.target.value) },
+                })
+              }
+              className={`${smallField} w-16`}
+              aria-label={`Valeur de base de ${it.name}`}
+            />
+            <span className="text-sm tabular-nums text-content-faint">
+              {mod >= 0 ? `+${mod}` : mod} mod
+            </span>
+            <span
+              className="text-sm font-semibold tabular-nums text-content-strong"
+              title="Valeur effective (base + modificateurs)"
+            >
+              = {effective}
+            </span>
+            <ElementRoll
+              dice={resolveOverride(it.dice, value.dice?.[it.id])}
+              op={resolveOverride(it.op, value.op?.[it.id])}
+              threshold={effective}
+              onDice={(d) => onChange({ ...value, dice: { ...value.dice, [it.id]: d } })}
+              onOp={(o) => onChange({ ...value, op: { ...value.op, [it.id]: o } })}
+              label={it.name}
+              roll={roll}
+            />
           </div>
-          <input
-            type="number"
-            value={value.attrs[it.id] ?? 0}
-            onChange={(e) =>
-              onChange({
-                ...value,
-                attrs: { ...value.attrs, [it.id]: num(e.target.value) },
-              })
-            }
-            className={`${smallField} w-20`}
-          />
-          <ElementRoll
-            dice={resolveOverride(it.dice, value.dice?.[it.id])}
-            op={resolveOverride(it.op, value.op?.[it.id])}
-            threshold={value.attrs[it.id] ?? 0}
-            onDice={(d) => onChange({ ...value, dice: { ...value.dice, [it.id]: d } })}
-            onOp={(o) => onChange({ ...value, op: { ...value.op, [it.id]: o } })}
-            label={it.name}
-            roll={roll}
-          />
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
-function CompetencesView({
+function ModificateursView({
   section,
   value,
   onChange,
-  roll,
+  attributs,
 }: {
-  section: CompetencesSection;
-  value: CompetencesData;
-  onChange: (v: CompetencesData) => void;
-  roll: RollFn;
+  section: ModificateursSection;
+  value: ModificateursData;
+  onChange: (v: ModificateursData) => void;
+  attributs: AttrOption[];
 }) {
+  const update = (id: string, patch: Partial<ModificateurItem>) =>
+    onChange({
+      extra: value.extra.map((it) => (it.id === id ? { ...it, ...patch } : it)),
+    });
+  const attrName = (id: string) =>
+    attributs.find((a) => a.id === id)?.name || "—";
+
   return (
     <div className="flex flex-col gap-2">
+      {/* Modificateurs de base (MJ), en lecture seule. */}
       {section.items.map((it) => (
-        <div key={it.id} className="flex flex-wrap items-center gap-3">
-          <div className="min-w-[8rem] flex-1">
-            <span className="font-medium text-content-strong">{it.name}</span>
-            {it.description && (
-              <span className="ml-2 text-sm text-content-faint">
-                {it.description}
-              </span>
-            )}
-          </div>
-          {section.levelEnabled && (
-            <label className="flex items-center gap-1.5 text-sm text-content-muted">
-              niv.
-              <input
-                type="number"
-                value={value.levels[it.id] ?? 0}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    levels: { ...value.levels, [it.id]: num(e.target.value) },
-                  })
-                }
-                className={`${smallField} w-16`}
-              />
-            </label>
-          )}
-          <ElementRoll
-            dice={resolveOverride(it.dice, value.dice?.[it.id])}
-            op={resolveOverride(it.op, value.op?.[it.id])}
-            threshold={value.levels[it.id] ?? 0}
-            onDice={(d) => onChange({ ...value, dice: { ...value.dice, [it.id]: d } })}
-            onOp={(o) => onChange({ ...value, op: { ...value.op, [it.id]: o } })}
-            label={it.name}
-            roll={roll}
-          />
+        <div key={it.id} className="flex items-baseline gap-2 text-sm">
+          <span className="font-medium text-content-strong">
+            {it.name || "Modificateur"}
+          </span>
+          <span className="tabular-nums text-content-muted">
+            {it.sign}
+            {it.value} → {attrName(it.targetAttrId)}
+          </span>
         </div>
       ))}
+
+      {/* Modificateurs personnels (joueur), éditables. */}
+      {value.extra.map((it) => (
+        <div key={it.id} className="flex flex-wrap items-center gap-2">
+          <input
+            value={it.name}
+            onChange={(e) => update(it.id, { name: e.target.value })}
+            placeholder="Nom (ex. Armure lourde)"
+            className={`${smallField} min-w-[10rem] flex-1`}
+          />
+          <select
+            value={it.sign}
+            onChange={(e) =>
+              update(it.id, { sign: e.target.value === "-" ? "-" : "+" })
+            }
+            aria-label="Signe"
+            className={smallField}
+          >
+            <option value="+">+</option>
+            <option value="-">−</option>
+          </select>
+          <input
+            type="number"
+            value={it.value}
+            onChange={(e) => update(it.id, { value: num(e.target.value) })}
+            aria-label="Valeur"
+            className={`${smallField} w-20`}
+          />
+          <select
+            value={it.targetAttrId}
+            onChange={(e) => update(it.id, { targetAttrId: e.target.value })}
+            aria-label="Attribut ciblé"
+            className={`${smallField} min-w-[9rem] flex-1`}
+          >
+            <option value="">— attribut ciblé —</option>
+            {attributs.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name || "(sans nom)"}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() =>
+              onChange({ extra: value.extra.filter((x) => x.id !== it.id) })
+            }
+            className={iconBtn}
+            aria-label="Supprimer"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          onChange({
+            extra: [
+              ...value.extra,
+              { id: uid(), name: "", value: 0, sign: "+", targetAttrId: "" },
+            ],
+          })
+        }
+        className={addRowBtn}
+      >
+        + Ajouter un modificateur
+      </button>
     </div>
   );
 }
@@ -709,11 +775,15 @@ function SectionView({
   data,
   onChange,
   roll,
+  mods,
+  attributs,
 }: {
   section: Section;
   data: SectionData;
   onChange: (d: SectionData) => void;
   roll: RollFn;
+  mods: Record<string, number>;
+  attributs: AttrOption[];
 }) {
   switch (section.kind) {
     case "attributs":
@@ -723,15 +793,16 @@ function SectionView({
           value={data as AttributsData}
           onChange={onChange}
           roll={roll}
+          mods={mods}
         />
       );
-    case "competences":
+    case "modificateurs":
       return (
-        <CompetencesView
+        <ModificateursView
           section={section}
-          value={data as CompetencesData}
+          value={data as ModificateursData}
           onChange={onChange}
-          roll={roll}
+          attributs={attributs}
         />
       );
     case "aptitudes":
@@ -766,6 +837,11 @@ function SectionView({
   }
 }
 
+type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+/** Délai de debounce avant enregistrement automatique (ms). */
+const SAVE_DEBOUNCE_MS = 700;
+
 export function CharacterSheetForm({
   token,
   template,
@@ -776,7 +852,8 @@ export function CharacterSheetForm({
   initialData: SheetData;
 }) {
   const [data, setData] = useState<SheetData>(initialData);
-  const [state, action, pending] = useActionState(saveCharacterSheet, initial);
+  const [status, setStatus] = useState<SaveStatus>("idle");
+  const firstRender = useRef(true);
 
   const setSection = (id: string, d: SectionData) =>
     setData((prev) => ({
@@ -787,11 +864,42 @@ export function CharacterSheetForm({
   const roll: RollFn = (label, dice, op, threshold) =>
     rollDice(token, label, dice, op, threshold);
 
-  return (
-    <form action={action} className="mt-6 flex flex-col gap-4">
-      <input type="hidden" name="token" value={token} />
-      <input type="hidden" name="data" value={JSON.stringify(data)} />
+  // Attributs disponibles (cibles de modificateurs) et somme des modificateurs
+  // par attribut (base MJ + perso joueur). Recalculés à chaque changement.
+  const attributs: AttrOption[] = template.sections
+    .filter((s) => s.kind === "attributs")
+    .flatMap((s) => s.items.map((it) => ({ id: it.id, name: it.name })));
 
+  const modifierSums: Record<string, number> = {};
+  for (const s of template.sections) {
+    if (s.kind !== "modificateurs") continue;
+    const extra =
+      (data.sections[s.id] as ModificateursData | undefined)?.extra ?? [];
+    for (const m of [...s.items, ...extra]) {
+      if (!m.targetAttrId) continue;
+      const delta = m.sign === "-" ? -m.value : m.value;
+      modifierSums[m.targetAttrId] = (modifierSums[m.targetAttrId] ?? 0) + delta;
+    }
+  }
+
+  // Enregistrement automatique, debouncé : sauve 700 ms après la dernière
+  // modification. Chaque changement annule la sauvegarde précédente en attente.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    setStatus("saving");
+    const handle = setTimeout(() => {
+      saveCharacterSheet(token, data)
+        .then((r) => setStatus(r?.error ? "error" : "saved"))
+        .catch(() => setStatus("error"));
+    }, SAVE_DEBOUNCE_MS);
+    return () => clearTimeout(handle);
+  }, [data, token]);
+
+  return (
+    <div className="mt-6 flex flex-col gap-4">
       {template.sections.map((s) => (
         <div key={s.id} className={sectionCard}>
           <h2 className={sectionTitle}>{s.title}</h2>
@@ -800,21 +908,24 @@ export function CharacterSheetForm({
             data={data.sections[s.id]}
             onChange={(d) => setSection(s.id, d)}
             roll={roll}
+            mods={modifierSums}
+            attributs={attributs}
           />
         </div>
       ))}
 
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending} className={primaryBtn}>
-          {pending ? "Enregistrement…" : "Enregistrer ma fiche"}
-        </button>
-        {state.error && (
-          <span className="text-sm font-medium text-red">{state.error}</span>
+      <div
+        aria-live="polite"
+        className="h-5 text-sm font-medium text-content-faint"
+      >
+        {status === "saving" && "Enregistrement…"}
+        {status === "saved" && (
+          <span className="text-green">Enregistré ✓</span>
         )}
-        {state.ok && !pending && (
-          <span className="text-sm font-medium text-green">Fiche enregistrée ✓</span>
+        {status === "error" && (
+          <span className="text-red">Échec de l&apos;enregistrement</span>
         )}
       </div>
-    </form>
+    </div>
   );
 }

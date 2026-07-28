@@ -1,30 +1,5 @@
 import Link from "next/link";
 
-/** Sections principales de l'application, à concevoir ensemble par la suite. */
-const FEATURES = [
-  {
-    href: "/cartes",
-    emoji: "🗺️",
-    title: "Cartes",
-    description:
-      "Préparez et affichez les cartes de vos donjons, régions et lieux clés de la campagne.",
-  },
-  {
-    href: "/fiches",
-    emoji: "🧙",
-    title: "Fiches de personnage",
-    description:
-      "Créez et gérez les fiches perso adaptées à votre système de JDR maison.",
-  },
-  {
-    href: "/notes",
-    emoji: "📝",
-    title: "Prises de notes",
-    description:
-      "Gardez la trace des événements, PNJ et rebondissements, séance après séance.",
-  },
-];
-
 export default function Home() {
   return (
     <div className="mx-auto max-w-6xl px-4">
@@ -43,42 +18,56 @@ export default function Home() {
           séance au même endroit — pensé pour votre système de jeu de rôle
           maison.
         </p>
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
+        <div className="mt-9">
+          <Link
+            href="/mj"
             className="rounded-md bg-blurple px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active"
           >
-            Commencer une partie
-          </button>
-          <Link
-            href="/cartes"
-            className="rounded-md bg-base-500 px-6 py-3 text-base font-semibold text-content-strong transition-colors hover:bg-base-400"
-          >
-            Explorer les outils
+            Accéder à l&apos;espace MJ
           </Link>
         </div>
       </section>
 
-      {/* Cartes de fonctionnalités */}
-      <section className="grid gap-5 pb-24 md:grid-cols-3">
-        {FEATURES.map((feature) => (
+      {/* Deux rôles */}
+      <section className="grid gap-5 pb-24 md:grid-cols-2">
+        {/* Maître du Jeu */}
+        <div className="flex flex-col rounded-xl border border-divider bg-base-700 p-6">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-base-500 text-2xl">
+            🎲
+          </div>
+          <h2 className="mb-2 text-lg font-bold text-content-strong">
+            Vous êtes Maître du Jeu ?
+          </h2>
+          <p className="flex-1 text-sm text-content-muted">
+            Créez et configurez vos JDR : cartes, fiches et notes. Chaque partie
+            a son espace isolé, et vous obtenez un lien unique à partager avec
+            vos joueurs.
+          </p>
           <Link
-            key={feature.href}
-            href={feature.href}
-            className="group rounded-xl border border-divider bg-base-700 p-6 transition-colors hover:border-blurple hover:bg-base-500/60"
+            href="/mj"
+            className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-md bg-blurple px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active"
           >
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-base-500 text-2xl">
-              {feature.emoji}
-            </div>
-            <h2 className="mb-2 text-lg font-bold text-content-strong">
-              {feature.title}
-            </h2>
-            <p className="text-sm text-content-muted">{feature.description}</p>
-            <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-blurple opacity-0 transition-opacity group-hover:opacity-100">
-              Ouvrir →
-            </span>
+            Ouvrir l&apos;espace MJ →
           </Link>
-        ))}
+        </div>
+
+        {/* Joueur */}
+        <div className="flex flex-col rounded-xl border border-divider bg-base-700 p-6">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-base-500 text-2xl">
+            🧙
+          </div>
+          <h2 className="mb-2 text-lg font-bold text-content-strong">
+            Vous êtes joueur ?
+          </h2>
+          <p className="flex-1 text-sm text-content-muted">
+            Utilisez le lien d&apos;invitation que votre MJ vous a envoyé. Vous y
+            créerez votre espace (nom + mot de passe) pour retrouver votre fiche
+            et les cartes débloquées.
+          </p>
+          <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-md bg-base-500/60 px-4 py-2 text-sm font-medium text-content-faint">
+            🔗 Accès par lien d&apos;invitation
+          </span>
+        </div>
       </section>
     </div>
   );

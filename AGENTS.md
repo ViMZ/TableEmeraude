@@ -35,6 +35,10 @@ prises de notes. Hébergé sur fly.io.
   (espace joueur via lien d'invitation).
 - **Env** : `SESSION_SECRET`, `MJ_PASSWORD_HASH`, `DATA_DIR`. Dev : `.env.local`
   (mot de passe MJ de dev = `mj-dev`). `npm run hash-mj-password` pour (re)générer.
+  ⚠️ Le hash scrypt contient des `$` (`scrypt$sel$clé`) ; dans `.env.local`, Next
+  (`@next/env`) interprète `$xxx` comme une variable et **corrompt le hash**. Il
+  faut échapper chaque `$` en `\$` (le script `hash-mj-password` sort déjà la ligne
+  prête à coller). En prod (fly secrets), la valeur brute est injectée telle quelle.
 
 ## État
 Phases 1-3 faites (fondations, espace MJ, flux joueur — cloisonnement vérifié e2e).

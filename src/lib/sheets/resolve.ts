@@ -31,8 +31,40 @@ export function emptyTemplate(): SheetTemplate {
 export function parseTemplate(config: unknown): SheetTemplate | null {
   if (!config || typeof config !== "object") return null;
   const sheet = (config as Record<string, unknown>).sheet;
-  const parsed = templateSchema.safeParse(sheet);
+  const parsed = templateSchema.safeParse(migrateLegacyJauges(sheet));
   return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Migre les sections « jauge » d'avant le passage au multi-jauges : la forme
+ * historique était `{ kind, id, title, max, defaultValue }` (une seule jauge
+ * portée par la section). On la convertit en `{ …, items: [ { … } ] }` où la
+ * jauge unique reprend le titre de la section comme nom. Non destructif : toute
+ * autre forme est laissée telle quelle et validée par le schéma.
+ */
+function migrateLegacyJauges(sheet: unknown): unknown {
+  if (!sheet || typeof sheet !== "object") return sheet;
+  const s = sheet as Record<string, unknown>;
+  if (!Array.isArray(s.sections)) return sheet;
+  const sections = s.sections.map((sec) => {
+    const o = asRecord(sec);
+    if (o.kind !== "jauge" || Array.isArray(o.items)) return sec;
+    return {
+      kind: "jauge",
+      id: o.id,
+      title: o.title,
+      items: [
+        {
+          id: `${typeof o.id === "string" ? o.id : uid()}:1`,
+          name: str(o.title, LIMITS.maxName) || "Jauge",
+          emoji: "",
+          max: clampNum(o.max),
+          defaultValue: clampNum(o.defaultValue),
+        },
+      ],
+    };
+  });
+  return { ...s, sections };
 }
 
 /* ------------------------------ Utilitaires ------------------------------ */
@@ -161,6 +193,7 @@ const toModificateur = (o: Record<string, unknown>): ModificateurItem => ({
   sign: o.sign === "-" ? "-" : "+",
   targetAttrId:
     typeof o.targetAttrId === "string" ? o.targetAttrId.slice(0, 100) : "",
+  active: typeof o.active === "boolean" ? o.active : undefined,
 });
 
 /* --------------------- Normalisation des valeurs joueur --------------------- */
@@ -179,8 +212,15 @@ function coerceSection(section: Section, rawData: unknown): SectionData {
       const op = coerceOverrideMap(rd.op, ids, coerceOp);
       return { attrs, ...(dice && { dice }), ...(op && { op }) };
     }
-    case "modificateurs":
-      return { extra: coerceArray(rd.extra, toModificateur) };
+    case "modificateurs": {
+      const extra = coerceArray(rd.extra, toModificateur);
+      const baseIds = new Set(section.items.map((i) => i.id));
+      const rawDisabled = Array.isArray(rd.disabledBase) ? rd.disabledBase : [];
+      const disabledBase = rawDisabled.filter(
+        (x): x is string => typeof x === "string" && baseIds.has(x),
+      );
+      return disabledBase.length ? { extra, disabledBase } : { extra };
+    }
     case "aptitudes": {
       const extra = coerceArray(rd.extra, toAptitude);
       const ids = new Set(section.items.map((i) => i.id));
@@ -201,9 +241,30 @@ function coerceSection(section: Section, rawData: unknown): SectionData {
     case "armures":
       return { items: coerceArray(rd.items, toArmure) };
     case "jauge": {
-      const max = Math.max(0, clampNum(section.max));
-      const current = clampNum(rd.current, clampNum(section.defaultValue));
-      return { current: clampRange(current, 0, max) };
+      // Compat : l'ancien format stockait `current` comme un nombre unique ;
+      // on le rattache à la première jauge migrée.
+      const legacy =
+        typeof rd.current === "number" ? clampNum(rd.current) : undefined;
+      const srcCurrent = asRecord(rd.current);
+      const srcMax = asRecord(rd.max);
+      const current: Record<string, number> = {};
+      const max: Record<string, number> = {};
+      let anyMax = false;
+      section.items.forEach((g, idx) => {
+        // Max effectif : override joueur si présent, sinon max du gabarit.
+        const tplMax = Math.max(0, clampNum(g.max));
+        let effMax = tplMax;
+        if (g.id in srcMax) {
+          effMax = Math.max(0, clampNum(srcMax[g.id], tplMax));
+          max[g.id] = effMax;
+          anyMax = true;
+        }
+        const raw =
+          g.id in srcCurrent ? srcCurrent[g.id] : idx === 0 ? legacy : undefined;
+        const val = clampNum(raw, clampNum(g.defaultValue));
+        current[g.id] = clampRange(val, 0, effMax);
+      });
+      return anyMax ? { current, max } : { current };
     }
   }
 }

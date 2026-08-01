@@ -53,9 +53,14 @@ plus de bouton). `coerceData` est la frontière de validation des valeurs joueur
 Sections : **attributs** (valeur figée MJ, éditée par le joueur) ; **compétences**
 (kind interne `aptitudes`) = jets nommés (nom + effet), base MJ + perso joueur ;
 **modificateurs** = altèrent (±) la valeur d'un attribut ciblé, base MJ + perso
-joueur, **sans jet** ; **inventaire/armes/armures** (cards/lignes libres joueur) ;
-**jauge** courant/max. ⚠️ le kind `aptitudes` s'affiche « Compétences ». Non fait :
-consultation des fiches joueur par le MJ.
+joueur, **sans jet** ; chaque modificateur a un toggle actif/inactif côté joueur
+(base : ids `disabledBase` ; perso : champ `active`), seuls les actifs comptent ;
+**inventaire/armes/armures** (cards/lignes libres joueur) ;
+**jauges** (kind interne `jauge`) = section conteneur : le MJ empile autant de
+jauges qu'il veut (nom + emoji + max + valeur de départ) ; le joueur édite le
+courant **et** le max (override joueur du max via `JaugeData.max`, présence =
+surcharge, absence = héritage du gabarit). ⚠️ le kind `aptitudes` s'affiche
+« Compétences ». Non fait : consultation des fiches joueur par le MJ.
 
 **Jets de dés** : `src/lib/dice.ts` (types `d4…d100`, `resolveOverride`). Un `dice?`
 est attaché aux items du gabarit (attributs/compétences) et aux items joueur

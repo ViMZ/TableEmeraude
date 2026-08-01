@@ -48,9 +48,9 @@ export const SECTION_KINDS: {
   },
   {
     kind: "jauge",
-    label: "Jauge",
+    label: "Jauges",
     emoji: "❤️",
-    desc: "Compteur nommé courant/max (Points de vie, Points joker…).",
+    desc: "Compteurs courant/max (Points de vie, Points joker…), avec emoji.",
   },
 ];
 

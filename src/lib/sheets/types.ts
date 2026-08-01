@@ -64,6 +64,8 @@ export type ModificateurItem = {
   sign: "+" | "-";
   /** Id de l'attribut ciblé ("" si non défini). */
   targetAttrId: string;
+  /** Actif ? (défaut `true` si absent). Toggle joueur pour ses modificateurs. */
+  active?: boolean;
 };
 
 /* ----------------------------- Sections ----------------------------- */
@@ -89,11 +91,19 @@ export type InventaireSection = SectionBase & { kind: "inventaire" };
 export type ArmesSection = SectionBase & { kind: "armes" };
 export type ArmuresSection = SectionBase & { kind: "armures" };
 
-/** Compteur nommé courant/max. Sert pour Points de vie, Points joker, etc. */
-export type JaugeSection = SectionBase & {
-  kind: "jauge";
+/** Une jauge : compteur nommé courant/max, avec emoji (Points de vie, etc.). */
+export type JaugeItem = {
+  id: string;
+  name: string;
+  emoji: string;
   max: number;
   defaultValue: number;
+};
+
+/** Section « Jauges » : le MJ empile autant de jauges qu'il veut. */
+export type JaugesSection = SectionBase & {
+  kind: "jauge";
+  items: JaugeItem[];
 };
 
 export type Section =
@@ -103,7 +113,7 @@ export type Section =
   | InventaireSection
   | ArmesSection
   | ArmuresSection
-  | JaugeSection;
+  | JaugesSection;
 
 export type SheetTemplate = { version: 1; sections: Section[] };
 
@@ -161,11 +171,24 @@ export type AptitudesData = {
   baseOp?: OpOverride;
   baseThreshold?: NumOverride;
 };
-export type ModificateursData = { extra: ModificateurItem[] };
+export type ModificateursData = {
+  extra: ModificateurItem[];
+  /** Ids des modificateurs de base (MJ) désactivés par le joueur. */
+  disabledBase?: string[];
+};
 export type InventaireData = { items: InventaireItem[] };
 export type ArmesData = { items: ArmeItem[] };
 export type ArmuresData = { items: ArmureItem[] };
-export type JaugeData = { current: number };
+/**
+ * Données joueur des jauges, indexées par l'id de l'item de gabarit :
+ * - `current` = valeur courante de chaque jauge ;
+ * - `max` = surcharge joueur du maximum (présence = override du max du gabarit,
+ *   absence = héritage du max défini par le MJ).
+ */
+export type JaugeData = {
+  current: Record<string, number>;
+  max?: Record<string, number>;
+};
 
 export type SectionData =
   | AttributsData

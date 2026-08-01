@@ -18,7 +18,7 @@ import type {
   InventaireData,
   InventaireItem,
   JaugeData,
-  JaugeSection,
+  JaugesSection,
   ModificateurItem,
   ModificateursData,
   ModificateursSection,
@@ -27,7 +27,7 @@ import type {
   SheetData,
   SheetTemplate,
 } from "@/lib/sheets/types";
-import { EmojiPicker } from "./EmojiPicker";
+import { EmojiPicker } from "@/components/EmojiPicker";
 import { saveCharacterSheet } from "./actions";
 import { rollDice } from "./dice-actions";
 
@@ -188,24 +188,55 @@ function ModificateursView({
   const attrName = (id: string) =>
     attributs.find((a) => a.id === id)?.name || "—";
 
+  const disabled = new Set(value.disabledBase ?? []);
+  const toggleBase = (id: string, on: boolean) => {
+    const next = new Set(disabled);
+    if (on) next.delete(id);
+    else next.add(id);
+    onChange({ ...value, disabledBase: [...next] });
+  };
+
   return (
     <div className="flex flex-col gap-2">
-      {/* Modificateurs de base (MJ), en lecture seule. */}
-      {section.items.map((it) => (
-        <div key={it.id} className="flex items-baseline gap-2 text-sm">
-          <span className="font-medium text-content-strong">
-            {it.name || "Modificateur"}
-          </span>
-          <span className="tabular-nums text-content-muted">
-            {it.sign}
-            {it.value} → {attrName(it.targetAttrId)}
-          </span>
-        </div>
-      ))}
+      {/* Modificateurs de base (MJ) : lecture seule, mais activables. */}
+      {section.items.map((it) => {
+        const on = !disabled.has(it.id);
+        return (
+          <div key={it.id} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={on}
+              onChange={(e) => toggleBase(it.id, e.target.checked)}
+              aria-label={`Activer ${it.name || "le modificateur"}`}
+            />
+            <span
+              className={
+                on
+                  ? "font-medium text-content-strong"
+                  : "font-medium text-content-faint line-through"
+              }
+            >
+              {it.name || "Modificateur"}
+            </span>
+            <span
+              className={`tabular-nums ${on ? "text-content-muted" : "text-content-faint line-through"}`}
+            >
+              {it.sign}
+              {it.value} → {attrName(it.targetAttrId)}
+            </span>
+          </div>
+        );
+      })}
 
-      {/* Modificateurs personnels (joueur), éditables. */}
+      {/* Modificateurs personnels (joueur), éditables + activables. */}
       {value.extra.map((it) => (
         <div key={it.id} className="flex flex-wrap items-center gap-2">
+          <input
+            type="checkbox"
+            checked={it.active !== false}
+            onChange={(e) => update(it.id, { active: e.target.checked })}
+            aria-label="Activer le modificateur"
+          />
           <input
             value={it.name}
             onChange={(e) => update(it.id, { name: e.target.value })}
@@ -751,19 +782,63 @@ function JaugeView({
   value,
   onChange,
 }: {
-  section: JaugeSection;
+  section: JaugesSection;
   value: JaugeData;
   onChange: (v: JaugeData) => void;
 }) {
+  if (section.items.length === 0) {
+    return (
+      <p className="text-sm text-content-faint">Aucune jauge définie par le MJ.</p>
+    );
+  }
+  const clamp = (n: number, lo: number, hi: number) =>
+    Math.max(lo, Math.min(hi, n));
+  // Max effectif : surcharge joueur si présente, sinon max du gabarit (MJ).
+  const effMax = (id: string, tplMax: number) => value.max?.[id] ?? tplMax;
+
+  const setCurrent = (id: string, n: number, max: number) =>
+    onChange({ ...value, current: { ...value.current, [id]: clamp(n, 0, max) } });
+  const setMax = (id: string, n: number) => {
+    const max = Math.max(0, n);
+    const cur = value.current[id] ?? 0;
+    onChange({
+      ...value,
+      max: { ...(value.max ?? {}), [id]: max },
+      // Rabote la valeur courante si elle dépasse le nouveau maximum.
+      current: { ...value.current, [id]: Math.min(cur, max) },
+    });
+  };
+
   return (
-    <div className="flex items-center gap-2">
-      <input
-        type="number"
-        value={value.current}
-        onChange={(e) => onChange({ current: num(e.target.value) })}
-        className={`${smallField} w-24`}
-      />
-      <span className="text-content-muted">/ {section.max}</span>
+    <div className="flex flex-col gap-2">
+      {section.items.map((g) => {
+        const max = effMax(g.id, g.max);
+        return (
+          <div key={g.id} className="flex items-center gap-2">
+            <span className="text-lg leading-none" aria-hidden>
+              {g.emoji || "❤️"}
+            </span>
+            <span className="min-w-0 flex-1 truncate font-medium text-content-strong">
+              {g.name || "Jauge"}
+            </span>
+            <input
+              type="number"
+              value={value.current[g.id] ?? 0}
+              onChange={(e) => setCurrent(g.id, num(e.target.value), max)}
+              aria-label={`${g.name || "Jauge"} — valeur`}
+              className={`${smallField} w-20`}
+            />
+            <span className="text-content-muted">/</span>
+            <input
+              type="number"
+              value={max}
+              onChange={(e) => setMax(g.id, num(e.target.value))}
+              aria-label={`${g.name || "Jauge"} — maximum`}
+              className={`${smallField} w-20`}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -873,9 +948,13 @@ export function CharacterSheetForm({
   const modifierSums: Record<string, number> = {};
   for (const s of template.sections) {
     if (s.kind !== "modificateurs") continue;
-    const extra =
-      (data.sections[s.id] as ModificateursData | undefined)?.extra ?? [];
-    for (const m of [...s.items, ...extra]) {
+    const d = data.sections[s.id] as ModificateursData | undefined;
+    const disabled = new Set(d?.disabledBase ?? []);
+    const active = [
+      ...s.items.filter((m) => !disabled.has(m.id)),
+      ...(d?.extra ?? []).filter((m) => m.active !== false),
+    ];
+    for (const m of active) {
       if (!m.targetAttrId) continue;
       const delta = m.sign === "-" ? -m.value : m.value;
       modifierSums[m.targetAttrId] = (modifierSums[m.targetAttrId] ?? 0) + delta;

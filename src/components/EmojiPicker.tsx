@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Sélection d'emojis pertinents pour un inventaire de JDR. */
+/** Sélection d'emojis pertinents pour fiches de JDR (inventaire, jauges…). */
 const EMOJIS = [
   "⚔️", "🗡️", "🏹", "🪓", "🔨", "🔪", "🪃", "🔱",
   "🛡️", "🥾", "🧤", "👑", "🎩", "🧥", "👢", "💍",
@@ -10,15 +10,19 @@ const EMOJIS = [
   "🔮", "🕯️", "📜", "🧿", "🪄", "✨", "⚗️", "📿",
   "💰", "🪙", "💎", "💚", "🏆", "🗝️", "🔑", "👝",
   "🎒", "🧰", "⛏️", "🧭", "🗺️", "🔦", "🎲", "💀",
+  "❤️", "🩸", "🔋", "⚡", "⭐", "🌟", "🧠", "😤",
 ];
 
 /** Bouton affichant l'emoji courant ; ouvre un popover de sélection au clic. */
 export function EmojiPicker({
   value,
   onChange,
+  fallback = "📦",
 }: {
   value: string;
   onChange: (emoji: string) => void;
+  /** Emoji affiché quand aucun n'est choisi. */
+  fallback?: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -48,7 +52,7 @@ export function EmojiPicker({
         aria-expanded={open}
         className="flex h-9 w-14 items-center justify-center rounded-md border border-divider bg-base-900 text-lg outline-none transition-colors hover:border-blurple"
       >
-        {value || "📦"}
+        {value || fallback}
       </button>
 
       {open && (

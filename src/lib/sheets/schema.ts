@@ -37,6 +37,14 @@ const modificateurItem = z.object({
   value: num,
   sign: z.enum(["+", "-"]),
   targetAttrId: z.string().max(100),
+  active: z.boolean().optional(),
+});
+const jaugeItem = z.object({
+  id,
+  name,
+  emoji: z.string().max(LIMITS.maxEmoji),
+  max: num,
+  defaultValue: num,
 });
 
 const items = <T extends z.ZodTypeAny>(item: T) =>
@@ -54,7 +62,7 @@ const section = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("inventaire"), id, title: name }),
   z.object({ kind: z.literal("armes"), id, title: name }),
   z.object({ kind: z.literal("armures"), id, title: name }),
-  z.object({ kind: z.literal("jauge"), id, title: name, max: num, defaultValue: num }),
+  z.object({ kind: z.literal("jauge"), id, title: name, items: items(jaugeItem) }),
 ]);
 
 export const templateSchema = z.object({

@@ -3,13 +3,15 @@
 import { useActionState, useState } from "react";
 import { DiceSelect } from "@/components/dice/DiceSelect";
 import { OpSelect } from "@/components/dice/OpSelect";
+import { EmojiPicker } from "@/components/EmojiPicker";
 import { SECTION_KINDS } from "@/lib/sheets/constants";
 import type {
   AptitudeItem,
   AptitudesSection,
   AttributItem,
   AttributsSection,
-  JaugeSection,
+  JaugeItem,
+  JaugesSection,
   ModificateurItem,
   ModificateursSection,
   Section,
@@ -59,7 +61,14 @@ function makeSection(kind: SectionKind): Section {
     case "armures":
       return { id, kind, title: "Armures" };
     case "jauge":
-      return { id, kind, title: "Points de vie", max: 10, defaultValue: 10 };
+      return {
+        id,
+        kind,
+        title: "Jauges",
+        items: [
+          { id: uid(), name: "Points de vie", emoji: "❤️", max: 10, defaultValue: 10 },
+        ],
+      };
   }
 }
 
@@ -289,29 +298,68 @@ function JaugeBody({
   section,
   onChange,
 }: {
-  section: JaugeSection;
-  onChange: (s: JaugeSection) => void;
+  section: JaugesSection;
+  onChange: (s: JaugesSection) => void;
 }) {
+  const set = (items: JaugeItem[]) => onChange({ ...section, items });
+  const update = (id: string, patch: Partial<JaugeItem>) =>
+    set(section.items.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <label className="flex items-center gap-2 text-sm text-content-muted">
-        Maximum
-        <input
-          type="number"
-          value={section.max}
-          onChange={(e) => onChange({ ...section, max: num(e.target.value) })}
-          className={`${smallField} w-24`}
-        />
-      </label>
-      <label className="flex items-center gap-2 text-sm text-content-muted">
-        Valeur de départ
-        <input
-          type="number"
-          value={section.defaultValue}
-          onChange={(e) => onChange({ ...section, defaultValue: num(e.target.value) })}
-          className={`${smallField} w-24`}
-        />
-      </label>
+    <div className="flex flex-col gap-2">
+      {section.items.map((it) => (
+        <div key={it.id} className="flex flex-wrap items-center gap-2">
+          <EmojiPicker
+            value={it.emoji}
+            onChange={(emoji) => update(it.id, { emoji })}
+            fallback="❤️"
+          />
+          <input
+            value={it.name}
+            onChange={(e) => update(it.id, { name: e.target.value })}
+            placeholder="Nom (ex. Points de vie)"
+            className={`${smallField} min-w-0 flex-1`}
+          />
+          <label className="flex items-center gap-1 text-sm text-content-faint">
+            max
+            <input
+              type="number"
+              value={it.max}
+              onChange={(e) => update(it.id, { max: num(e.target.value) })}
+              className={`${smallField} w-20`}
+            />
+          </label>
+          <label className="flex items-center gap-1 text-sm text-content-faint">
+            départ
+            <input
+              type="number"
+              value={it.defaultValue}
+              onChange={(e) => update(it.id, { defaultValue: num(e.target.value) })}
+              className={`${smallField} w-20`}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => set(section.items.filter((x) => x.id !== it.id))}
+            className={iconBtn}
+            aria-label="Supprimer la jauge"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          set([
+            ...section.items,
+            { id: uid(), name: "", emoji: "", max: 10, defaultValue: 10 },
+          ])
+        }
+        className={addRowBtn}
+      >
+        + Ajouter une jauge
+      </button>
     </div>
   );
 }

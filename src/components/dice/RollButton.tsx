@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { DiceType } from "@/lib/dice";
+import { useDiceTray } from "./DiceTray";
 
 type RollResult = { result: number; success: boolean | null };
 
@@ -19,6 +20,7 @@ export function RollButton({
 }) {
   const [pending, startTransition] = useTransition();
   const [last, setLast] = useState<RollResult | null>(null);
+  const { throwDie } = useDiceTray();
 
   const color =
     last?.success === true
@@ -35,7 +37,10 @@ export function RollButton({
         onClick={() =>
           startTransition(async () => {
             const r = await onRoll();
-            if (r) setLast(r);
+            if (r) {
+              setLast(r);
+              throwDie(dice, r.result, r.success); // matérialisation sur le tapis
+            }
           })
         }
         className="rounded-md bg-base-500 px-2 py-1 text-sm font-medium text-content-strong transition-colors hover:bg-base-400 disabled:opacity-60"

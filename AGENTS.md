@@ -69,7 +69,13 @@ est attaché aux items du gabarit (attributs/compétences) et aux items joueur
 **côté serveur** (`rollDice`, `crypto.randomInt`, dé seul) → table `dice_rolls`.
 Journal partagé `RollLog` (`src/components/dice/`) rafraîchi par **polling** (~5 s,
 pas de websockets) : joueur sur sa fiche, MJ sur `/mj/[slug]/des`. Le MJ ne lance
-pas → extension future.
+pas → extension future. **Matérialisation visuelle** (`DiceTray.tsx`, contexte
+`useDiceTray`) : après le tirage serveur, `RollButton` appelle
+`throwDie(dice, result, success)` → un dé **culbute sur un tapis de feutre vert**
+(bas droite, CSS pur, `key`/remontage par jet), défile un chiffre aléatoire
+décoratif puis **se verrouille sur le résultat serveur** (jamais un rand client),
+coloré selon la réussite ; respecte `prefers-reduced-motion`. Purement local au
+lanceur ; `DiceTrayProvider` enveloppe `CharacterSheetForm`.
 
 **Conditions de réussite** : chaque élément à dé peut porter un opérateur
 (`CompareOp` : `<,≤,=,≥,>,≠`) ; le seuil = la **valeur effective de l'attribut**

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DiceSelect } from "@/components/dice/DiceSelect";
 import { OpSelect } from "@/components/dice/OpSelect";
 import { RollButton } from "@/components/dice/RollButton";
+import { DiceTrayProvider } from "@/components/dice/DiceTray";
 import { resolveOverride, type CompareOp, type DiceType } from "@/lib/dice";
 import type {
   AptitudeItem,
@@ -978,33 +979,35 @@ export function CharacterSheetForm({
   }, [data, token]);
 
   return (
-    <div className="mt-6 flex flex-col gap-4">
-      {template.sections.map((s) => (
-        <div key={s.id} className={sectionCard}>
-          <h2 className={sectionTitle}>{s.title}</h2>
-          <SectionView
-            section={s}
-            data={data.sections[s.id]}
-            onChange={(d) => setSection(s.id, d)}
-            roll={roll}
-            mods={modifierSums}
-            attributs={attributs}
-          />
-        </div>
-      ))}
+    <DiceTrayProvider>
+      <div className="mt-6 flex flex-col gap-4">
+        {template.sections.map((s) => (
+          <div key={s.id} className={sectionCard}>
+            <h2 className={sectionTitle}>{s.title}</h2>
+            <SectionView
+              section={s}
+              data={data.sections[s.id]}
+              onChange={(d) => setSection(s.id, d)}
+              roll={roll}
+              mods={modifierSums}
+              attributs={attributs}
+            />
+          </div>
+        ))}
 
-      <div
-        aria-live="polite"
-        className="h-5 text-sm font-medium text-content-faint"
-      >
-        {status === "saving" && "Enregistrement…"}
-        {status === "saved" && (
-          <span className="text-green">Enregistré ✓</span>
-        )}
-        {status === "error" && (
-          <span className="text-red">Échec de l&apos;enregistrement</span>
-        )}
+        <div
+          aria-live="polite"
+          className="h-5 text-sm font-medium text-content-faint"
+        >
+          {status === "saving" && "Enregistrement…"}
+          {status === "saved" && (
+            <span className="text-green">Enregistré ✓</span>
+          )}
+          {status === "error" && (
+            <span className="text-red">Échec de l&apos;enregistrement</span>
+          )}
+        </div>
       </div>
-    </div>
+    </DiceTrayProvider>
   );
 }

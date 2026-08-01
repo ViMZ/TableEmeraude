@@ -41,10 +41,9 @@ prises de notes. Hébergé sur fly.io.
   prête à coller). En prod (fly secrets), la valeur brute est injectée telle quelle.
 
 ## État
-Phases 1-4 + notes + documents faites (fondations, espace MJ, flux joueur, fiches
-de personnage, notes rich text, documents de référence — cloisonnement vérifié
-e2e). Reste en placeholder « en construction » : **cartes** + upload/
-déverrouillage (phase 5).
+Toutes les phases faites (fondations, espace MJ, flux joueur, fiches de
+personnage, jets de dés, notes rich text, documents de référence, cartes —
+cloisonnement vérifié e2e). Plus de placeholder « en construction ».
 
 **Fiches (phase 4)** : `src/lib/sheets/` = système de gabarit (types, schéma Zod,
 normalisation défensive). Le MJ compose un gabarit (sections empilables) stocké dans
@@ -101,3 +100,16 @@ pas de path traversal). `src/lib/documents/constants.ts` = allowlist ext↔MIME
 joueur du même JDR **et** document déverrouillé ; `?download=1` →
 `Content-Disposition: attachment` (nom RFC 5987), sinon `inline`. Joueur
 `/j/[token]/documents` : liste **déverrouillés uniquement**, consulter/télécharger.
+
+**Cartes** : table `maps` (verrouillable, `is_unlocked`), même modèle que les
+documents mais **toujours des images**, affichées **dans l'app** (lightbox).
+`src/lib/maps/constants.ts` = allowlist images (png/jpg/webp/gif, 15 Mo ; réutilise
+`extOf`/`formatSize` des documents). Upload MJ (`/mj/[slug]/cartes`, Server Action),
+verrouillé par défaut, toggle 🔒/🔓. Image sur disque
+`getUploadsDir()/maps/<gameId>/<uuid>.<ext>` (`image_path` = uuid serveur). Service
+par le **Route Handler** `/api/maps/[id]` (auth = MJ OU joueur du JDR **et** carte
+déverrouillée ; toujours `inline`, `Content-Type` dérivé de l'extension).
+UI `src/components/maps/` : `Lightbox` (plein écran, Échap/clic pour fermer) +
+`MapGallery` (grille de vignettes → lightbox, joueur) ; MJ `MapManager` (upload +
+grille admin avec toggle/suppression + preview lightbox). Joueur `/j/[token]/cartes`
+= galerie des cartes **déverrouillées uniquement**.

@@ -133,9 +133,40 @@ export const notes = sqliteTable("notes", {
     .default(sql`(unixepoch())`),
 });
 
+/**
+ * Document de référence uploadé par le MJ. Verrouillable comme les cartes :
+ * les joueurs ne voient que ceux dont `is_unlocked = true`. Le fichier est servi
+ * par un Route Handler qui revérifie l'appartenance au JDR (et le déverrouillage
+ * pour les joueurs). `file_name` est un basename généré côté serveur (uuid).
+ */
+export const documents = sqliteTable(
+  "documents",
+  {
+    id: text("id").primaryKey(),
+    gameId: text("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    // Nom affiché (par défaut le nom du fichier d'origine).
+    name: text("name").notNull(),
+    // Basename stocké sur disque (`<uuid>.<ext>`), jamais fourni par le client.
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    size: integer("size").notNull(),
+    isUnlocked: integer("is_unlocked", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [index("documents_game_sort_idx").on(t.gameId, t.sortOrder)],
+);
+
 export type Game = typeof games.$inferSelect;
 export type Player = typeof players.$inferSelect;
 export type CharacterSheet = typeof characterSheets.$inferSelect;
 export type MapRow = typeof maps.$inferSelect;
 export type Note = typeof notes.$inferSelect;
 export type DiceRoll = typeof diceRolls.$inferSelect;
+export type DocumentRow = typeof documents.$inferSelect;

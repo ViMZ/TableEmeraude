@@ -19,6 +19,12 @@ const SECTIONS = [
   { key: "fiches", label: "Fiches", emoji: "🧙", desc: "Fiches de personnage" },
   { key: "des", label: "Dés", emoji: "🎲", desc: "Journal des jets" },
   { key: "notes", label: "Notes", emoji: "📝", desc: "Notes de MJ" },
+  {
+    key: "documents",
+    label: "Documents",
+    emoji: "📚",
+    desc: "Documents de référence",
+  },
 ];
 
 export default async function MjGamePage({ params }: Params) {

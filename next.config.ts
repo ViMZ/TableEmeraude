@@ -10,6 +10,14 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  experimental: {
+    // Upload de documents de référence : les Server Actions sont plafonnées à
+    // 1 Mo par défaut. On monte la limite au-delà des 25 Mo autorisés (+ overhead
+    // multipart : bornes, en-têtes de parties, métadonnées).
+    serverActions: {
+      bodySizeLimit: "30mb",
+    },
+  },
 };
 
 export default nextConfig;

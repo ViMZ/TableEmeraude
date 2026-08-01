@@ -41,9 +41,10 @@ prises de notes. Hébergé sur fly.io.
   prête à coller). En prod (fly secrets), la valeur brute est injectée telle quelle.
 
 ## État
-Phases 1-4 faites (fondations, espace MJ, flux joueur, fiches de personnage —
-cloisonnement vérifié e2e). Restent, en placeholders « en construction » :
-**cartes** + upload/déverrouillage (phase 5), **notes** (phase 6).
+Phases 1-4 + notes + documents faites (fondations, espace MJ, flux joueur, fiches
+de personnage, notes rich text, documents de référence — cloisonnement vérifié
+e2e). Reste en placeholder « en construction » : **cartes** + upload/
+déverrouillage (phase 5).
 
 **Fiches (phase 4)** : `src/lib/sheets/` = système de gabarit (types, schéma Zod,
 normalisation défensive). Le MJ compose un gabarit (sections empilables) stocké dans
@@ -77,3 +78,26 @@ pas → extension future.
 un **seuil fixe** (`threshold`) pour compétences/objets/armes/armures. `rollDice`
 calcule l'issue (`evaluate`) et la logue (`op`/`threshold`/`success` sur
 `dice_rolls`) ; le résultat est **coloré** vert/rouge dans `RollButton` et `RollLog`.
+
+**Notes** : table `notes` (`owner` = `'mj'` ou id joueur). MJ et joueurs créent
+**plusieurs notes** (titre + contenu **rich text TipTap**, stocké en **JSON
+ProseMirror** stringifié — jamais d'HTML/`innerHTML`, pas de surface XSS).
+`src/lib/notes/` : `content.ts` (`sanitizeNoteContent` = frontière de validation,
+doc vide si invalide, taille bornée) + `store.ts` (CRUD **toujours filtré par
+`gameId` ET `owner`** → notes privées ; `owner` re-dérivé de la session). UI
+partagée `src/components/notes/` : `NotesManager` (maître-détail, **autosave
+debouncé 700 ms** par note, basculement **Aperçu**/**Édition**) + `RichTextEditor`
+(TipTap `StarterKit`, `immediatelyRender: false` requis en SSR ; `editable=false`
+= mode lecture épuré). Pages MJ `/mj/[slug]/notes`, joueur `/j/[token]/notes`.
+
+**Documents de référence** : table `documents` (verrouillable comme les cartes :
+`is_unlocked`). Le **MJ uploade** (`/mj/[slug]/documents`, Server Action ;
+`experimental.serverActions.bodySizeLimit` monté à 30 Mo car défaut = 1 Mo),
+**verrouillé** par défaut, puis toggle 🔒/🔓. Fichiers sur disque
+`getUploadsDir()/documents/<gameId>/<uuid>.<ext>` (`file_name` = uuid serveur →
+pas de path traversal). `src/lib/documents/constants.ts` = allowlist ext↔MIME
+(PDF, images, docx/odt/xlsx/txt/md), 25 Mo, `isInlineViewable`. Service par le
+**Route Handler** `/api/documents/[id]` (Web `Request`/`Response`) : auth = MJ OU
+joueur du même JDR **et** document déverrouillé ; `?download=1` →
+`Content-Disposition: attachment` (nom RFC 5987), sinon `inline`. Joueur
+`/j/[token]/documents` : liste **déverrouillés uniquement**, consulter/télécharger.

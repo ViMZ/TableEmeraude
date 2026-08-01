@@ -8,6 +8,7 @@ const NAV = [
   { key: "fiche", label: "Ma fiche" },
   { key: "cartes", label: "Cartes" },
   { key: "notes", label: "Mes notes" },
+  { key: "documents", label: "Documents" },
 ];
 
 /** Onglets de navigation de l'espace joueur, avec surlignage de l'actif. */

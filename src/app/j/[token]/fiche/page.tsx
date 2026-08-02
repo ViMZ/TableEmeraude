@@ -35,11 +35,11 @@ export default async function PlayerFichePage({
         playerName={player.name}
       />
       <main className="mx-auto max-w-4xl px-4 py-6">
-        <h1 className="text-2xl font-bold text-content-strong">
+        <h1 className="font-display text-2xl font-bold text-content-strong">
           Ma fiche de personnage
         </h1>
         {!template || template.sections.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-divider p-6 text-center text-sm text-content-muted">
+          <p className="mt-4 rounded-panel border-2 border-dashed border-iron p-6 text-center text-sm text-content-muted">
             Le MJ n&apos;a pas encore configuré la fiche de ce JDR. Reviens plus
             tard&nbsp;!
           </p>

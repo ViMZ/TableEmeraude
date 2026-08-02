@@ -29,17 +29,18 @@ import type {
   SheetTemplate,
 } from "@/lib/sheets/types";
 import { EmojiPicker } from "@/components/EmojiPicker";
+import { Button, panelClass } from "@/components/ui";
 import { saveCharacterSheet } from "./actions";
 import { rollDice } from "./dice-actions";
 
 const smallField =
-  "rounded-md border border-divider bg-base-900 px-2 py-1.5 text-sm text-content-strong outline-none focus:border-blurple";
+  "rounded-control border border-iron bg-base-900 px-2 py-1.5 text-sm text-content-strong shadow-[inset_0_2px_4px_rgba(0,0,0,0.4)] outline-none transition-colors placeholder:text-content-faint focus:border-torch";
 const iconBtn =
-  "rounded-md px-2 py-1 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong";
+  "rounded-control px-2 py-1 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong";
 const addRowBtn =
-  "flex items-center gap-1.5 rounded-md border border-dashed border-divider px-3 py-1.5 text-sm font-medium text-content-muted transition-colors hover:border-blurple hover:text-content-strong";
-const sectionCard = "rounded-xl border border-divider bg-base-700 p-4";
-const sectionTitle = "mb-3 font-bold text-content-strong";
+  "flex items-center gap-1.5 rounded-control border border-dashed border-iron px-3 py-1.5 text-sm font-medium text-content-muted transition-colors hover:border-torch hover:text-content-strong";
+const sectionCard = panelClass({ className: "p-4" });
+const sectionTitle = "mb-3 font-display font-bold text-content-strong";
 
 const uid = () => crypto.randomUUID();
 
@@ -417,15 +418,15 @@ function InventaireCard({
   roll: RollFn;
 }) {
   return (
-    <div className="flex gap-3 rounded-lg border border-divider bg-base-800 p-3">
+    <div className="flex gap-3 rounded-panel border border-iron bg-base-800 p-3">
       <div className="text-2xl leading-none">{item.emoji || "📦"}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2">
-          <h4 className="break-words font-semibold text-content-strong">
+          <h4 className="break-words font-display font-semibold text-content-strong">
             {item.name || "Sans nom"}
           </h4>
           {item.quantity !== 1 && (
-            <span className="rounded bg-base-500 px-1.5 py-0.5 text-xs font-medium text-content-muted">
+            <span className="rounded-control bg-base-500 px-1.5 py-0.5 text-xs font-medium text-content-muted">
               ×{item.quantity}
             </span>
           )}
@@ -485,7 +486,7 @@ function InventaireEdit({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-blurple/60 bg-base-800 p-3">
+    <div className="flex flex-col gap-2 rounded-panel border border-torch/60 bg-base-800 p-3">
       <div className="flex gap-2">
         <EmojiPicker value={item.emoji} onChange={(emoji) => onChange({ emoji })} />
         <input
@@ -541,17 +542,13 @@ function InventaireEdit({
         <button
           type="button"
           onClick={onRemove}
-          className="rounded-md px-2 py-1 text-sm font-medium text-content-muted transition-colors hover:text-red"
+          className="rounded-control px-2 py-1 text-sm font-medium text-content-muted transition-colors hover:text-red"
         >
           Supprimer
         </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className="rounded-md bg-base-500 px-3 py-1 text-sm font-semibold text-content-strong transition-colors hover:bg-base-400"
-        >
+        <Button type="button" variant="secondary" size="sm" onClick={onDone}>
           Terminé
-        </button>
+        </Button>
       </div>
     </div>
   );

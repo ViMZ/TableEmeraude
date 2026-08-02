@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui";
 
 /** Affiche le lien joueurs complet et propose de le copier. */
 export function CopyInviteLink({ token }: { token: string }) {
@@ -26,17 +27,13 @@ export function CopyInviteLink({ token }: { token: string }) {
     <div className="flex flex-col gap-2 sm:flex-row">
       <code
         suppressHydrationWarning
-        className="flex-1 truncate rounded-md border border-divider bg-base-900 px-3 py-2.5 text-sm text-content"
+        className="flex-1 truncate rounded-control border border-iron bg-base-900 px-3 py-2.5 text-sm text-content shadow-[inset_0_2px_4px_rgba(0,0,0,0.4)]"
       >
         {url}
       </code>
-      <button
-        type="button"
-        onClick={copy}
-        className="rounded-md bg-base-500 px-4 py-2.5 text-sm font-semibold text-content-strong transition-colors hover:bg-base-400"
-      >
+      <Button type="button" variant="secondary" onClick={copy}>
         {copied ? "Copié ✓" : "Copier le lien"}
-      </button>
+      </Button>
     </div>
   );
 }

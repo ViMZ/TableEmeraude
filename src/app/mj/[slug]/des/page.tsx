@@ -30,7 +30,7 @@ export default async function MjDesPage({ params }: Params) {
         >
           ← {game.name}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-content-strong">Dés</h1>
+        <h1 className="mt-2 font-display text-2xl font-bold text-content-strong">Dés</h1>
         <p className="mt-1 text-sm text-content-muted">
           Journal des jets des joueurs, rafraîchi automatiquement.
         </p>

@@ -8,6 +8,7 @@ import {
   iconForMime,
   isInlineViewable,
 } from "@/lib/documents/constants";
+import { Badge, Button, EmptyState, panelClass } from "@/components/ui";
 import {
   deleteDocument,
   toggleDocumentLock,
@@ -58,10 +59,10 @@ export function DocumentManager({
       <form
         ref={formRef}
         action={action}
-        className="rounded-xl border border-divider bg-base-700 p-4"
+        className={panelClass({ className: "p-4" })}
       >
         <input type="hidden" name="slug" value={slug} />
-        <label className="mb-2 block text-sm font-semibold text-content-strong">
+        <label className="mb-2 block font-display text-sm font-semibold text-content-strong">
           Ajouter un document
         </label>
         <div className="flex flex-wrap items-center gap-3">
@@ -70,15 +71,11 @@ export function DocumentManager({
             name="file"
             accept={ACCEPT_ATTR}
             required
-            className="min-w-0 flex-1 text-sm text-content-muted file:mr-3 file:rounded-md file:border-0 file:bg-base-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-content-strong hover:file:bg-base-400"
+            className="min-w-0 flex-1 text-sm text-content-muted file:mr-3 file:rounded-control file:border-0 file:bg-base-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-content-strong hover:file:bg-base-400"
           />
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-blurple px-4 py-2 font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60"
-          >
+          <Button type="submit" disabled={pending}>
             {pending ? "Envoi…" : "Uploader"}
-          </button>
+          </Button>
         </div>
         <p className="mt-2 text-xs text-content-faint">
           PDF, images, docx, odt, xlsx, txt, md — 25 Mo max. Les documents sont
@@ -92,15 +89,15 @@ export function DocumentManager({
 
       {/* Liste */}
       {documents.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-divider p-6 text-center text-sm text-content-muted">
-          Aucun document pour l&apos;instant.
-        </p>
+        <EmptyState icon="📜" title="Aucun document pour l'instant" />
       ) : (
         <ul className="flex flex-col gap-2">
           {documents.map((d) => (
             <li
               key={d.id}
-              className="flex flex-wrap items-center gap-3 rounded-lg border border-divider bg-base-700 p-3"
+              className={panelClass({
+                className: "flex flex-wrap items-center gap-3 p-3",
+              })}
             >
               <span className="text-2xl leading-none" aria-hidden>
                 {iconForMime(d.mimeType)}
@@ -112,29 +109,23 @@ export function DocumentManager({
                 <p className="text-xs text-content-faint">{formatSize(d.size)}</p>
               </div>
 
-              <span
-                className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                  d.isUnlocked
-                    ? "bg-green/15 text-green"
-                    : "bg-base-500 text-content-muted"
-                }`}
-              >
+              <Badge tone={d.isUnlocked ? "green" : "bronze"}>
                 {d.isUnlocked ? "Visible" : "Verrouillé"}
-              </span>
+              </Badge>
 
               {isInlineViewable(d.mimeType) && (
                 <a
                   href={`/api/documents/${d.id}`}
                   target="_blank"
                   rel="noopener"
-                  className="rounded-md px-2.5 py-1.5 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong"
+                  className="rounded-control px-2.5 py-1.5 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong"
                 >
                   Consulter
                 </a>
               )}
               <a
                 href={`/api/documents/${d.id}?download=1`}
-                className="rounded-md px-2.5 py-1.5 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong"
+                className="rounded-control px-2.5 py-1.5 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong"
               >
                 Télécharger
               </a>
@@ -142,7 +133,7 @@ export function DocumentManager({
                 type="button"
                 onClick={() => mutate(() => toggleDocumentLock(slug, d.id))}
                 disabled={busy}
-                className="rounded-md px-2 py-1.5 text-lg transition-colors hover:bg-base-500/60 disabled:opacity-50"
+                className="rounded-control px-2 py-1.5 text-lg transition-colors hover:bg-base-500/60 disabled:opacity-50"
                 aria-label={d.isUnlocked ? "Verrouiller" : "Déverrouiller"}
                 title={d.isUnlocked ? "Verrouiller" : "Déverrouiller"}
               >
@@ -152,7 +143,7 @@ export function DocumentManager({
                 type="button"
                 onClick={() => mutate(() => deleteDocument(slug, d.id))}
                 disabled={busy}
-                className="rounded-md px-2 py-1.5 text-content-muted transition-colors hover:bg-base-500/60 hover:text-red disabled:opacity-50"
+                className="rounded-control px-2 py-1.5 text-content-muted transition-colors hover:bg-base-500/60 hover:text-red disabled:opacity-50"
                 aria-label="Supprimer le document"
               >
                 🗑

@@ -18,6 +18,7 @@ import type {
   SectionKind,
   SheetTemplate,
 } from "@/lib/sheets/types";
+import { buttonClass, fieldClass, panelClass, EmptyState } from "@/components/ui";
 import { saveSheetTemplate, type TemplateActionState } from "./actions";
 
 const initial: TemplateActionState = {};
@@ -25,16 +26,14 @@ const initial: TemplateActionState = {};
 /** Attribut proposé comme cible de modificateur. */
 type AttrOption = { id: string; name: string };
 
-const field =
-  "w-full rounded-md border border-divider bg-base-900 px-3 py-2 text-content-strong outline-none focus:border-blurple";
+const field = fieldClass;
 const smallField =
-  "rounded-md border border-divider bg-base-900 px-2 py-1.5 text-sm text-content-strong outline-none focus:border-blurple";
-const primaryBtn =
-  "rounded-md bg-blurple px-4 py-2 font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60";
+  "rounded-control border border-iron bg-base-900 px-2 py-1.5 text-sm text-content-strong shadow-[inset_0_2px_4px_rgba(0,0,0,0.4)] outline-none transition-colors placeholder:text-content-faint focus:border-torch";
+const primaryBtn = buttonClass();
 const iconBtn =
-  "rounded-md px-2 py-1 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong disabled:opacity-30 disabled:hover:bg-transparent";
+  "rounded-control px-2 py-1 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong disabled:opacity-30 disabled:hover:bg-transparent";
 const addRowBtn =
-  "flex items-center gap-1.5 rounded-md border border-dashed border-divider px-3 py-1.5 text-sm font-medium text-content-muted transition-colors hover:border-blurple hover:text-content-strong";
+  "flex items-center gap-1.5 rounded-control border border-dashed border-iron px-3 py-1.5 text-sm font-medium text-content-muted transition-colors hover:border-torch hover:text-content-strong";
 
 const uid = () => crypto.randomUUID();
 
@@ -386,7 +385,7 @@ function SectionCard({
   const meta = SECTION_KINDS.find((k) => k.kind === section.kind);
 
   return (
-    <div className="rounded-xl border border-divider bg-base-700 p-4">
+    <div className={panelClass({ className: "p-4" })}>
       <div className="mb-3 flex items-center gap-2">
         <span className="text-lg" aria-hidden>
           {meta?.emoji}
@@ -395,7 +394,7 @@ function SectionCard({
           value={section.title}
           onChange={(e) => onChange({ ...section, title: e.target.value })}
           placeholder={meta?.label}
-          className={`${field} flex-1 font-semibold`}
+          className={`${field} flex-1 font-display font-semibold`}
         />
         <span className="hidden text-xs text-content-faint sm:inline">
           {meta?.label}
@@ -495,10 +494,9 @@ export function SheetTemplateEditor({
       <input type="hidden" name="template" value={JSON.stringify(template)} />
 
       {sections.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-divider p-6 text-center text-sm text-content-muted">
-          Aucune section pour l&apos;instant. Ajoute-en une ci-dessous pour
-          composer la fiche de ce JDR.
-        </p>
+        <EmptyState icon="📋" title="Aucune section pour l'instant">
+          Ajoute-en une ci-dessous pour composer la fiche de ce JDR.
+        </EmptyState>
       ) : (
         sections.map((s, i) => (
           <SectionCard
@@ -514,8 +512,8 @@ export function SheetTemplateEditor({
         ))
       )}
 
-      <div className="rounded-xl border border-divider bg-base-700/50 p-4">
-        <p className="mb-2 text-sm font-semibold text-content-strong">
+      <div className={panelClass({ className: "bg-base-700/50 p-4" })}>
+        <p className="mb-2 font-display text-sm font-semibold text-content-strong">
           Ajouter une section
         </p>
         <div className="flex flex-wrap gap-2">
@@ -525,7 +523,7 @@ export function SheetTemplateEditor({
               type="button"
               onClick={() => setSections((prev) => [...prev, makeSection(k.kind)])}
               title={k.desc}
-              className="flex items-center gap-1.5 rounded-md bg-base-500 px-3 py-1.5 text-sm font-medium text-content-strong transition-colors hover:bg-base-400"
+              className={buttonClass({ variant: "secondary", size: "sm" })}
             >
               <span aria-hidden>{k.emoji}</span>
               {k.label}

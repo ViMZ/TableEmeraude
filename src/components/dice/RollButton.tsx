@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { DiceType } from "@/lib/dice";
+import { Button } from "@/components/ui";
 import { useDiceTray } from "./DiceTray";
 
 type RollResult = { result: number; success: boolean | null };
@@ -31,8 +32,9 @@ export function RollButton({
 
   return (
     <span className="inline-flex items-center gap-1.5">
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
@@ -43,11 +45,10 @@ export function RollButton({
             }
           })
         }
-        className="rounded-md bg-base-500 px-2 py-1 text-sm font-medium text-content-strong transition-colors hover:bg-base-400 disabled:opacity-60"
         title={`Lancer ${dice}`}
       >
         🎲 {dice}
-      </button>
+      </Button>
       <span
         className={`inline-block min-w-[3rem] text-sm font-semibold tabular-nums ${color}`}
       >

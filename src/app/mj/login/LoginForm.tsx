@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { mjLogin, type ActionState } from "@/app/mj/actions";
+import { Button, Input } from "@/components/ui";
 
 const initial: ActionState = {};
 
@@ -19,13 +20,13 @@ export function LoginForm() {
           Mot de passe MJ
         </label>
         <div className="relative">
-          <input
+          <Input
             id="password"
             name="password"
             type={visible ? "text" : "password"}
             autoFocus
             autoComplete="current-password"
-            className="w-full rounded-md border border-divider bg-base-900 px-3 py-2 pr-11 text-content-strong outline-none focus:border-blurple"
+            className="pr-11"
           />
           <button
             type="button"
@@ -45,13 +46,9 @@ export function LoginForm() {
         <p className="text-sm font-medium text-red">{state.error}</p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-blurple px-4 py-2.5 font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60"
-      >
+      <Button type="submit" disabled={pending}>
         {pending ? "Connexion…" : "Se connecter"}
-      </button>
+      </Button>
     </form>
   );
 }

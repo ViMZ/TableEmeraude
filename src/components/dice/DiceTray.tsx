@@ -145,11 +145,11 @@ function Die({ throw: t }: { throw: Throw }) {
       ? "ring-green/70"
       : t.success === false
         ? "ring-red/70"
-        : "ring-white/30";
+        : "ring-bronze";
 
   return (
     <div
-      className={`dice-die ${settled ? "dice-die--settled" : ""} flex h-20 w-20 flex-col items-center justify-center rounded-xl bg-base-900/95 shadow-2xl ring-2 ${ring}`}
+      className={`dice-die ${settled ? "dice-die--settled" : ""} flex h-20 w-20 flex-col items-center justify-center rounded-control bg-base-700 shadow-2xl ring-2 ${ring}`}
     >
       <span className={`text-3xl font-black tabular-nums ${color}`}>
         {display}

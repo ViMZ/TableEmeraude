@@ -30,7 +30,7 @@ export default async function PlayerNotesPage({
         playerName={player.name}
       />
       <main className="mx-auto max-w-4xl px-4 py-6">
-        <h1 className="text-2xl font-bold text-content-strong">Mes notes</h1>
+        <h1 className="font-display text-2xl font-bold text-content-strong">Mes notes</h1>
         <p className="mt-1 text-sm text-content-muted">
           Tes notes de séance, privées. Toi seul(e) peux les voir.
         </p>

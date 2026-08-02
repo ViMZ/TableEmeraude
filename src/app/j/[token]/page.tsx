@@ -7,6 +7,7 @@ import { players } from "@/lib/db/schema";
 import { getGameByToken, getPlayerSession } from "@/lib/auth/dal";
 import { Logo } from "@/components/Logo";
 import { PlayerHeader } from "@/components/joueur/PlayerHeader";
+import { panelClass } from "@/components/ui";
 import { ProfilePicker } from "./ProfilePicker";
 
 type Params = { params: Promise<{ token: string }> };
@@ -41,7 +42,7 @@ export default async function PlayerEntryPage({ params }: Params) {
           playerName={current.player.name}
         />
         <main className="mx-auto max-w-6xl px-4 py-10">
-          <h1 className="text-2xl font-bold text-content-strong">
+          <h1 className="font-display text-2xl font-bold text-content-strong">
             Bienvenue, {current.player.name}
           </h1>
           <p className="mt-1 text-content-muted">{game.name}</p>
@@ -51,12 +52,17 @@ export default async function PlayerEntryPage({ params }: Params) {
               <Link
                 key={s.key}
                 href={`/j/${token}/${s.key}`}
-                className="group rounded-xl border border-divider bg-base-700 p-5 transition-colors hover:border-blurple hover:bg-base-500/60"
+                className={panelClass({
+                  interactive: true,
+                  className: "group p-5",
+                })}
               >
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-base-500 text-xl">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-control border border-iron bg-base-500 text-xl">
                   {s.emoji}
                 </div>
-                <h2 className="font-bold text-content-strong">{s.label}</h2>
+                <h2 className="font-display font-bold text-content-strong">
+                  {s.label}
+                </h2>
                 <p className="mt-0.5 text-sm text-content-faint">{s.desc}</p>
               </Link>
             ))}
@@ -79,7 +85,7 @@ export default async function PlayerEntryPage({ params }: Params) {
       <div className="w-full max-w-lg">
         <div className="mb-6 flex flex-col items-center text-center">
           <Logo size={40} withWordmark={false} />
-          <h1 className="mt-4 text-2xl font-bold text-content-strong">
+          <h1 className="mt-4 font-display text-2xl font-bold text-content-strong">
             {game.name}
           </h1>
           <p className="mt-1 text-content-muted">

@@ -32,7 +32,7 @@ export default async function MjFichesPage({ params }: Params) {
         >
           ← {game.name}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-content-strong">
+        <h1 className="mt-2 font-display text-2xl font-bold text-content-strong">
           Fiches de personnage
         </h1>
         <p className="mt-1 text-sm text-content-muted">

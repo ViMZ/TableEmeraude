@@ -1,36 +1,51 @@
 @import "tailwindcss";
 
 /*
- * Palette inspirée de Discord.
- * Fonds sombres en dégradé de gris-bleu, texte clair, accent "Blurple".
+ * Direction artistique « Donjon aux torches ».
+ * Pierre sombre et chaude, or/ambre de flambeau en accent, texte parchemin,
+ * cadres de fer et de bronze en relief. Capitales gravées (Cinzel) pour les
+ * titres, serif classique (EB Garamond) pour le corps.
  */
 @theme {
-  /* Accents */
-  --color-blurple: #5865f2;
-  --color-blurple-hover: #4752c4;
-  --color-blurple-active: #3c45a5;
-  --color-green: #23a55a;
-  --color-yellow: #f0b232;
-  --color-red: #f23f43;
+  /* Accent torche (remplace l'ex-« blurple ») */
+  --color-torch: #c8952f; /* or / ambre de flambeau */
+  --color-torch-hover: #ddab45;
+  --color-torch-active: #a87a24;
+  --color-torch-glow: #f0c463; /* halo, anneau de focus */
 
-  /* Fonds (du plus sombre au plus clair) */
-  --color-base-900: #1e1f22; /* rail latéral / éléments les plus sombres */
-  --color-base-800: #232428;
-  --color-base-700: #2b2d31; /* sidebar / navbar */
-  --color-base-600: #313338; /* surface principale */
-  --color-base-500: #383a40; /* cartes, éléments survolés */
-  --color-base-400: #404249;
+  /* Statuts, désaturés et médiévaux */
+  --color-green: #6f8a3f; /* mousse (succès, feutre du tapis) */
+  --color-yellow: #d9a441; /* cire / chandelle (avertissement) */
+  --color-red: #a83a34; /* oxblood (échec) */
 
-  /* Texte */
-  --color-content-strong: #f2f3f5;
-  --color-content: #dbdee1;
-  --color-content-muted: #b5bac1;
-  --color-content-faint: #949ba4;
+  /* Fonds de pierre (du plus sombre au plus clair) */
+  --color-base-900: #14100c; /* insets, rail, champs encastrés */
+  --color-base-800: #1a1613;
+  --color-base-700: #221c17; /* panneaux, navbar */
+  --color-base-600: #2a2420; /* surface principale (body) */
+  --color-base-500: #342c25; /* cartes survolées, éléments */
+  --color-base-400: #40362d; /* hover des boutons secondaires */
 
-  --color-divider: #3f4147;
+  /* Texte parchemin */
+  --color-content-strong: #f2e8cf;
+  --color-content: #e6d8b8;
+  --color-content-muted: #b6a481;
+  --color-content-faint: #8a7a60;
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Fer & bronze (cadres, reliefs) */
+  --color-divider: #423528; /* bordure de base (fer patiné) */
+  --color-iron: #4d3f2e;
+  --color-bronze: #8a6a34;
+  --color-bronze-light: #b58a44; /* liseré haut, « lumière sur le métal » */
+
+  /* Formes franches */
+  --radius-panel: 3px;
+  --radius-control: 2px;
+
+  /* Typographie */
+  --font-display: var(--font-cinzel); /* titres, labels de boutons */
+  --font-sans: var(--font-garamond); /* corps de texte */
+  --font-mono: var(--font-geist-mono); /* code + chiffres de dés (tabular) */
 }
 
 html {
@@ -38,15 +53,47 @@ html {
 }
 
 body {
+  position: relative;
   background-color: var(--color-base-600);
   color: var(--color-content);
-  font-family: var(--font-sans), "Segoe UI", Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Georgia, "Times New Roman", serif;
+  /* Salle éclairée au centre : halo de torche + vignettage sombre aux bords. */
+  background-image:
+    radial-gradient(
+      ellipse 70% 55% at 50% -5%,
+      color-mix(in srgb, var(--color-torch) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 120% 90% at 50% 40%,
+      color-mix(in srgb, var(--color-base-500) 55%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      var(--color-base-700),
+      var(--color-base-600) 35%,
+      var(--color-base-800)
+    );
+  background-attachment: fixed;
 }
 
-/* Barre de défilement discrète, façon Discord */
+/* Grain de pierre : bruit fractal SVG inline (aucune requête externe, CSP-safe). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Barre de défilement discrète, tons bronze / pierre. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-base-900) transparent;
+  scrollbar-color: var(--color-bronze) transparent;
 }
 
 /* --------------------- Contenu rich text (TipTap) --------------------- */
@@ -54,22 +101,27 @@ body {
 .tiptap {
   outline: none;
   color: var(--color-content);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 .tiptap > * + * {
   margin-top: 0.6em;
 }
 .tiptap h1 {
+  font-family: var(--font-display), serif;
   font-size: 1.5rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
   color: var(--color-content-strong);
 }
 .tiptap h2 {
+  font-family: var(--font-display), serif;
   font-size: 1.25rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
   color: var(--color-content-strong);
 }
 .tiptap h3 {
+  font-family: var(--font-display), serif;
   font-size: 1.1rem;
   font-weight: 600;
   color: var(--color-content-strong);
@@ -84,39 +136,110 @@ body {
 .tiptap ol {
   list-style: decimal;
 }
+.tiptap ul::marker,
+.tiptap li::marker {
+  color: var(--color-bronze);
+}
 .tiptap blockquote {
-  border-left: 3px solid var(--color-divider);
+  border-left: 3px solid var(--color-bronze);
   padding-left: 0.9em;
+  font-style: italic;
   color: var(--color-content-muted);
 }
 .tiptap a {
-  color: var(--color-blurple);
+  color: var(--color-torch);
   text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tiptap a:hover {
+  color: var(--color-torch-hover);
 }
 .tiptap code {
   background-color: var(--color-base-900);
-  border-radius: 0.25rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-control);
   padding: 0.1em 0.3em;
   font-family: var(--font-mono), monospace;
   font-size: 0.9em;
 }
 .tiptap pre {
   background-color: var(--color-base-900);
-  border-radius: 0.5rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-panel);
   padding: 0.75em 1em;
   overflow-x: auto;
 }
 .tiptap pre code {
   background: none;
+  border: none;
   padding: 0;
 }
 .tiptap hr {
   border: none;
-  border-top: 1px solid var(--color-divider);
+  border-top: 1px solid var(--color-bronze);
+  opacity: 0.5;
+}
+
+/* --------------------- Cadres médiévaux réutilisables --------------------- */
+/*
+ * `.frame` : relief « gravé » d'un panneau de pierre (liseré clair en haut,
+ * fine ombre interne, ombre portée en bas). N'impose PAS la bordure ni le rayon
+ * pour laisser les utilitaires Tailwind (border-2, border-iron, rounded-panel,
+ * hover:border-torch…) piloter le cadre sans conflit de spécificité.
+ */
+.frame {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-bronze-light) 35%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, black 25%, transparent),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * `.plate` : plaque gravée (boutons, éléments cliquables). Dégradé métallique,
+ * liseré haut clair, appui bas sombre ; s'enfonce légèrement à l'activation.
+ */
+.plate {
+  border: 1px solid color-mix(in srgb, black 30%, transparent);
+  border-top-color: color-mix(in srgb, var(--color-bronze-light) 45%, transparent);
+  border-radius: var(--radius-control);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 12%, transparent),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+}
+.plate:active:not(:disabled) {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.45);
+  transform: translateY(1px);
+}
+
+/* Ornements de coins (équerres de ferronnerie) pour les panneaux majeurs. */
+.corners {
+  position: relative;
+}
+.corners::before,
+.corners::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-bronze);
+  pointer-events: none;
+}
+.corners::before {
+  top: 4px;
+  left: 4px;
+  border-right: none;
+  border-bottom: none;
+}
+.corners::after {
+  bottom: 4px;
+  right: 4px;
+  border-left: none;
+  border-top: none;
 }
 
 /* --------------------- Lancer de dé (tapis + culbute) --------------------- */
-/* Tapis de feutre vert, dérivé du token `green` (pas de couleur en dur). */
+/* Tapis de feutre mousse, dérivé du token `green` (pas de couleur en dur). */
 .dice-felt {
   background: radial-gradient(
     circle at 50% 38%,
@@ -127,7 +250,9 @@ body {
   box-shadow:
     inset 0 0 34px rgba(0, 0, 0, 0.55),
     0 12px 30px rgba(0, 0, 0, 0.45);
-  border: 1px solid color-mix(in srgb, var(--color-green) 40%, black 40%);
+  /* Rebord de bois/bronze de la table de jeu. */
+  border: 3px solid color-mix(in srgb, var(--color-bronze) 60%, black 30%);
+  outline: 1px solid color-mix(in srgb, var(--color-bronze-light) 40%, transparent);
 }
 
 /* Dé lancé : culbute (entrée + rebond + rotation qui s'amortit). */

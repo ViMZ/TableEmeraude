@@ -41,7 +41,7 @@ export function RichTextEditor({
   }
 
   return (
-    <div className="rounded-lg border border-divider bg-base-900">
+    <div className="rounded-panel border border-iron bg-base-900">
       <Toolbar editor={editor} />
       <EditorContent editor={editor} />
     </div>
@@ -60,7 +60,7 @@ function safeParse(json: string): object | undefined {
 
 const btn =
   "flex h-8 min-w-8 items-center justify-center rounded px-1.5 text-sm text-content-muted transition-colors hover:bg-base-500 hover:text-content-strong disabled:opacity-30";
-const btnActive = "bg-blurple/30 text-content-strong";
+const btnActive = "bg-torch/25 text-torch";
 
 /** Bouton de barre d'outils (hissé au module : pas de composant créé au render). */
 function Btn({
@@ -90,11 +90,11 @@ function Btn({
 
 function Toolbar({ editor }: { editor: Editor | null }) {
   if (!editor) {
-    return <div className="h-11 border-b border-divider" aria-hidden />;
+    return <div className="h-11 border-b border-iron" aria-hidden />;
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b border-divider p-1.5">
+    <div className="flex flex-wrap items-center gap-0.5 border-b border-iron p-1.5">
       <Btn
         label="Gras"
         active={editor.isActive("bold")}

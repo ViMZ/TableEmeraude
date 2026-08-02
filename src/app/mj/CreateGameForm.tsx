@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { createGame, type ActionState } from "@/app/mj/actions";
+import { Button, Input } from "@/components/ui";
 
 const initial: ActionState = {};
 
@@ -11,23 +12,18 @@ export function CreateGameForm() {
   return (
     <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-start">
       <div className="flex-1">
-        <input
+        <Input
           name="name"
           type="text"
           placeholder="Nom du nouveau JDR (ex. Les Ombres de Valombre)"
-          className="w-full rounded-md border border-divider bg-base-900 px-3 py-2.5 text-content-strong outline-none focus:border-blurple"
         />
         {state.error && (
           <p className="mt-1.5 text-sm font-medium text-red">{state.error}</p>
         )}
       </div>
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-blurple px-5 py-2.5 font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60"
-      >
+      <Button type="submit" disabled={pending}>
         {pending ? "Création…" : "Créer un JDR"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -50,13 +50,13 @@ export function EmojiPicker({
         onClick={() => setOpen((o) => !o)}
         aria-label="Choisir un emoji"
         aria-expanded={open}
-        className="flex h-9 w-14 items-center justify-center rounded-md border border-divider bg-base-900 text-lg outline-none transition-colors hover:border-blurple"
+        className="flex h-9 w-14 items-center justify-center rounded-control border border-iron bg-base-900 text-lg outline-none transition-colors hover:border-torch"
       >
         {value || fallback}
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-64 rounded-lg border border-divider bg-base-700 p-2 shadow-lg">
+        <div className="absolute left-0 top-full z-50 mt-1 w-64 rounded-panel border border-iron bg-base-700 p-2 shadow-lg">
           <div className="grid grid-cols-8 gap-1">
             {EMOJIS.map((e) => (
               <button
@@ -68,7 +68,7 @@ export function EmojiPicker({
                 }}
                 aria-label={e}
                 className={`flex h-7 w-7 items-center justify-center rounded text-lg transition-colors hover:bg-base-500 ${
-                  value === e ? "bg-blurple/30" : ""
+                  value === e ? "bg-torch/25 text-torch" : ""
                 }`}
               >
                 {e}

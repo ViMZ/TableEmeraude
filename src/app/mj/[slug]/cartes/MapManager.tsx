@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Lightbox } from "@/components/maps/Lightbox";
+import { Badge, Button, EmptyState, panelClass } from "@/components/ui";
 import { MAP_ACCEPT_ATTR } from "@/lib/maps/constants";
 import { deleteMap, toggleMapLock, uploadMap, type UploadState } from "./actions";
 
@@ -42,10 +43,10 @@ export function MapManager({
       <form
         ref={formRef}
         action={action}
-        className="rounded-xl border border-divider bg-base-700 p-4"
+        className={panelClass({ className: "p-4" })}
       >
         <input type="hidden" name="slug" value={slug} />
-        <label className="mb-2 block text-sm font-semibold text-content-strong">
+        <label className="mb-2 block font-display text-sm font-semibold text-content-strong">
           Ajouter une carte
         </label>
         <div className="flex flex-wrap items-center gap-3">
@@ -54,15 +55,11 @@ export function MapManager({
             name="file"
             accept={MAP_ACCEPT_ATTR}
             required
-            className="min-w-0 flex-1 text-sm text-content-muted file:mr-3 file:rounded-md file:border-0 file:bg-base-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-content-strong hover:file:bg-base-400"
+            className="min-w-0 flex-1 text-sm text-content-muted file:mr-3 file:rounded-control file:border-0 file:bg-base-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-content-strong hover:file:bg-base-400"
           />
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-blurple px-4 py-2 font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60"
-          >
+          <Button type="submit" disabled={pending}>
             {pending ? "Envoi…" : "Uploader"}
-          </button>
+          </Button>
         </div>
         <p className="mt-2 text-xs text-content-faint">
           Images (png, jpg, webp, gif) — 15 Mo max. Verrouillées (invisibles des
@@ -75,15 +72,13 @@ export function MapManager({
 
       {/* Grille */}
       {maps.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-divider p-6 text-center text-sm text-content-muted">
-          Aucune carte pour l&apos;instant.
-        </p>
+        <EmptyState icon="🗺️" title="Aucune carte pour l'instant" />
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {maps.map((m) => (
             <li
               key={m.id}
-              className="overflow-hidden rounded-lg border border-divider bg-base-700"
+              className={panelClass({ className: "overflow-hidden" })}
             >
               <button
                 type="button"
@@ -103,20 +98,14 @@ export function MapManager({
                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-content-strong">
                   {m.name}
                 </span>
-                <span
-                  className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                    m.isUnlocked
-                      ? "bg-green/15 text-green"
-                      : "bg-base-500 text-content-muted"
-                  }`}
-                >
+                <Badge tone={m.isUnlocked ? "green" : "bronze"}>
                   {m.isUnlocked ? "Visible" : "Verrouillée"}
-                </span>
+                </Badge>
                 <button
                   type="button"
                   onClick={() => mutate(() => toggleMapLock(slug, m.id))}
                   disabled={busy}
-                  className="rounded-md px-2 py-1 text-lg transition-colors hover:bg-base-500/60 disabled:opacity-50"
+                  className="rounded-control px-2 py-1 text-lg transition-colors hover:bg-base-500/60 disabled:opacity-50"
                   aria-label={m.isUnlocked ? "Verrouiller" : "Déverrouiller"}
                   title={m.isUnlocked ? "Verrouiller" : "Déverrouiller"}
                 >
@@ -126,7 +115,7 @@ export function MapManager({
                   type="button"
                   onClick={() => mutate(() => deleteMap(slug, m.id))}
                   disabled={busy}
-                  className="rounded-md px-2 py-1 text-content-muted transition-colors hover:bg-base-500/60 hover:text-red disabled:opacity-50"
+                  className="rounded-control px-2 py-1 text-content-muted transition-colors hover:bg-base-500/60 hover:text-red disabled:opacity-50"
                   aria-label="Supprimer la carte"
                 >
                   🗑

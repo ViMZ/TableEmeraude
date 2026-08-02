@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Button, Input, panelClass } from "@/components/ui";
 import {
   createPlayer,
   loginPlayer,
@@ -10,13 +11,6 @@ import {
 type PlayerLite = { id: string; name: string };
 
 const initial: PlayerActionState = {};
-
-const fieldClass =
-  "w-full rounded-md border border-divider bg-base-900 px-3 py-2 text-content-strong outline-none focus:border-blurple";
-const primaryBtn =
-  "rounded-md bg-blurple px-4 py-2 font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60";
-const ghostBtn =
-  "rounded-md px-3 py-2 text-sm font-medium text-content-muted hover:text-content-strong";
 
 /** Formulaire de reconnexion à un profil existant. */
 function ReconnectForm({
@@ -37,24 +31,23 @@ function ReconnectForm({
       </p>
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="playerId" value={player.id} />
-      <input
+      <Input
         name="password"
         type="password"
         autoFocus
         placeholder="Mot de passe"
         autoComplete="current-password"
-        className={fieldClass}
       />
       {state.error && (
         <p className="text-sm font-medium text-red">{state.error}</p>
       )}
       <div className="flex items-center gap-2">
-        <button type="submit" disabled={pending} className={primaryBtn}>
+        <Button type="submit" disabled={pending}>
           {pending ? "Connexion…" : "Se connecter"}
-        </button>
-        <button type="button" onClick={onCancel} className={ghostBtn}>
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Retour
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -73,30 +66,28 @@ function CreateSpaceForm({
     <form action={action} className="flex flex-col gap-3">
       <p className="text-sm text-content-muted">Crée ton espace</p>
       <input type="hidden" name="token" value={token} />
-      <input
+      <Input
         name="name"
         type="text"
         autoFocus
         placeholder="Ton nom (ex. Maxence)"
-        className={fieldClass}
       />
-      <input
+      <Input
         name="password"
         type="password"
         placeholder="Choisis un mot de passe"
         autoComplete="new-password"
-        className={fieldClass}
       />
       {state.error && (
         <p className="text-sm font-medium text-red">{state.error}</p>
       )}
       <div className="flex items-center gap-2">
-        <button type="submit" disabled={pending} className={primaryBtn}>
+        <Button type="submit" disabled={pending}>
           {pending ? "Création…" : "Créer mon espace"}
-        </button>
-        <button type="button" onClick={onCancel} className={ghostBtn}>
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Retour
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -115,7 +106,7 @@ export function ProfilePicker({
 
   if (selection) {
     return (
-      <div className="rounded-xl border border-divider bg-base-700 p-6">
+      <div className={panelClass({ className: "p-6" })}>
         {selection.mode === "login" ? (
           <ReconnectForm
             token={token}
@@ -138,9 +129,13 @@ export function ProfilePicker({
               <button
                 type="button"
                 onClick={() => setSelection({ mode: "login", player: p })}
-                className="flex w-full items-center gap-3 rounded-xl border border-divider bg-base-700 p-4 text-left transition-colors hover:border-blurple hover:bg-base-500/60"
+                className={panelClass({
+                  interactive: true,
+                  className:
+                    "flex w-full items-center gap-3 p-4 text-left",
+                })}
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blurple/20 font-bold text-blurple">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-torch/40 bg-torch/20 font-display font-bold text-torch">
                   {p.name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="font-semibold text-content-strong">
@@ -155,7 +150,7 @@ export function ProfilePicker({
       <button
         type="button"
         onClick={() => setSelection({ mode: "create" })}
-        className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-divider p-4 font-semibold text-content-muted transition-colors hover:border-blurple hover:text-content-strong"
+        className="flex items-center justify-center gap-2 rounded-panel border-2 border-dashed border-iron p-4 font-display font-semibold text-content-muted transition-colors hover:border-torch hover:text-content-strong"
       >
         + Créer mon espace
       </button>

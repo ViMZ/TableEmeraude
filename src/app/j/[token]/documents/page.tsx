@@ -38,7 +38,7 @@ export default async function PlayerDocumentsPage({
         playerName={player.name}
       />
       <main className="mx-auto max-w-4xl px-4 py-6">
-        <h1 className="text-2xl font-bold text-content-strong">
+        <h1 className="font-display text-2xl font-bold text-content-strong">
           Documents de référence
         </h1>
         <p className="mt-1 text-sm text-content-muted">
@@ -46,7 +46,7 @@ export default async function PlayerDocumentsPage({
         </p>
 
         {docs.length === 0 ? (
-          <p className="mt-6 rounded-xl border border-dashed border-divider p-6 text-center text-sm text-content-muted">
+          <p className="mt-6 rounded-panel border-2 border-dashed border-iron p-6 text-center text-sm text-content-muted">
             Aucun document disponible pour l&apos;instant.
           </p>
         ) : (
@@ -54,7 +54,7 @@ export default async function PlayerDocumentsPage({
             {docs.map((d) => (
               <li
                 key={d.id}
-                className="flex flex-wrap items-center gap-3 rounded-lg border border-divider bg-base-700 p-3"
+                className="flex flex-wrap items-center gap-3 rounded-panel border-2 border-iron bg-base-700 p-3"
               >
                 <span className="text-2xl leading-none" aria-hidden>
                   {iconForMime(d.mimeType)}

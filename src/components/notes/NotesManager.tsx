@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { NoteView } from "@/lib/notes/store";
+import { Button, Input, EmptyState } from "@/components/ui";
 import { RichTextEditor } from "./RichTextEditor";
 
 /**
@@ -107,18 +108,16 @@ export function NotesManager({
     <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-start">
       {/* Liste des notes */}
       <aside className="md:w-64 md:shrink-0">
-        <button
-          type="button"
+        <Button
+          variant="primary"
           onClick={create}
           disabled={creating}
-          className="mb-2 w-full rounded-md bg-blurple px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-blurple-hover active:bg-blurple-active disabled:opacity-60"
+          className="mb-2 w-full"
         >
           {creating ? "Création…" : "+ Nouvelle note"}
-        </button>
+        </Button>
         {notes.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-divider p-4 text-center text-sm text-content-faint">
-            Aucune note. {emptyLabel}
-          </p>
+          <EmptyState className="px-4 py-6">Aucune note. {emptyLabel}</EmptyState>
         ) : (
           <ul className="flex flex-col gap-1">
             {notes.map((n) => (
@@ -126,7 +125,7 @@ export function NotesManager({
                 <button
                   type="button"
                   onClick={() => setSelectedId(n.id)}
-                  className={`w-full truncate rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                  className={`w-full truncate rounded-control px-3 py-2 text-left text-sm transition-colors ${
                     n.id === selectedId
                       ? "bg-base-500 text-content-strong"
                       : "text-content-muted hover:bg-base-500/60 hover:text-content-strong"
@@ -146,7 +145,7 @@ export function NotesManager({
           <div className="flex flex-col gap-3">
             {/* Barre : basculement Aperçu / Édition, et suppression en édition. */}
             <div className="flex items-center gap-2">
-              <div className="inline-flex rounded-md border border-divider bg-base-900 p-0.5">
+              <div className="inline-flex rounded-control border border-iron bg-base-900 p-0.5">
                 <button
                   type="button"
                   onClick={() => setMode("view")}
@@ -173,24 +172,25 @@ export function NotesManager({
                 </button>
               </div>
               {mode === "edit" && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => remove(selected.id)}
-                  className="ml-auto rounded-md px-2 py-2 text-content-muted transition-colors hover:bg-base-500/60 hover:text-red"
+                  className="ml-auto hover:bg-red/10 hover:text-red"
                   aria-label="Supprimer la note"
                 >
                   🗑
-                </button>
+                </Button>
               )}
             </div>
 
             {mode === "edit" ? (
               <>
-                <input
+                <Input
                   value={selected.title}
                   onChange={(e) => patch(selected.id, { title: e.target.value })}
                   placeholder="Titre de la note"
-                  className="min-w-0 flex-1 rounded-md border border-divider bg-base-900 px-3 py-2 text-lg font-semibold text-content-strong outline-none focus:border-blurple"
+                  className="min-w-0 flex-1 text-lg font-semibold"
                 />
                 <RichTextEditor
                   key={`${selected.id}:edit`}
@@ -212,7 +212,7 @@ export function NotesManager({
               </>
             ) : (
               <article className="px-1">
-                <h1 className="mb-3 text-2xl font-bold text-content-strong">
+                <h1 className="mb-3 font-display text-2xl font-bold text-content-strong">
                   {selected.title.trim() || "Sans titre"}
                 </h1>
                 <RichTextEditor
@@ -224,9 +224,9 @@ export function NotesManager({
             )}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-divider p-8 text-center text-sm text-content-muted">
+          <EmptyState icon="📝" title="Aucune note ouverte">
             Sélectionne une note à gauche, ou crée-en une nouvelle.
-          </p>
+          </EmptyState>
         )}
       </section>
     </div>

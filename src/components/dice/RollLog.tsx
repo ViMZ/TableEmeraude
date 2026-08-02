@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { OP_SYMBOL, isCompareOp } from "@/lib/dice";
 import type { RollEntry } from "@/lib/dice-log";
+import { Panel } from "@/components/ui";
 
 /**
  * Journal des jets, rafraîchi par polling (le projet n'a pas de websockets).
@@ -36,8 +37,10 @@ export function RollLog({
   }, [load, intervalMs]);
 
   return (
-    <div className="rounded-xl border border-divider bg-base-700 p-4">
-      <h2 className="mb-3 font-bold text-content-strong">🎲 Journal des jets</h2>
+    <Panel className="p-4">
+      <h2 className="mb-3 font-display font-bold text-content-strong">
+        🎲 Journal des jets
+      </h2>
       {rolls.length === 0 ? (
         <p className="text-sm text-content-faint">Aucun jet pour l&apos;instant.</p>
       ) : (
@@ -79,6 +82,6 @@ export function RollLog({
           })}
         </ul>
       )}
-    </div>
+    </Panel>
   );
 }

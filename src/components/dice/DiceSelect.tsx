@@ -1,6 +1,7 @@
 "use client";
 
 import { DICE_TYPES, type DiceType } from "@/lib/dice";
+import { Select } from "@/components/ui";
 
 /** Sélecteur de type de dé (« Aucun » + d4…d100). `null` = aucun dé. */
 export function DiceSelect({
@@ -13,13 +14,13 @@ export function DiceSelect({
   ariaLabel?: string;
 }) {
   return (
-    <select
+    <Select
       value={value ?? ""}
       onChange={(e) =>
         onChange(e.target.value === "" ? null : (e.target.value as DiceType))
       }
       aria-label={ariaLabel ?? "Type de dé"}
-      className="rounded-md border border-divider bg-base-900 px-2 py-1.5 text-sm text-content-strong outline-none focus:border-blurple"
+      className="w-auto px-2 py-1.5 text-sm"
     >
       <option value="">— dé —</option>
       {DICE_TYPES.map((d) => (
@@ -27,6 +28,6 @@ export function DiceSelect({
           {d}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

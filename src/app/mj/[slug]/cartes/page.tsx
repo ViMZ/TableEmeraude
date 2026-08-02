@@ -39,7 +39,7 @@ export default async function MjCartesPage({ params }: Params) {
         >
           ← {game.name}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-content-strong">Cartes</h1>
+        <h1 className="mt-2 font-display text-2xl font-bold text-content-strong">Cartes</h1>
         <p className="mt-1 text-sm text-content-muted">
           Uploade tes cartes. Déverrouille-les pour les rendre visibles des
           joueurs, qui pourront les afficher en plein écran.

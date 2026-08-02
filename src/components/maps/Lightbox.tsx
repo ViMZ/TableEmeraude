@@ -41,7 +41,7 @@ export function Lightbox({
         type="button"
         onClick={onClose}
         aria-label="Fermer"
-        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-base-700/80 text-xl text-content-strong transition-colors hover:bg-base-500"
+        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-bronze bg-base-700/80 text-xl text-content-strong transition-colors hover:bg-base-500"
       >
         ✕
       </button>
@@ -50,7 +50,7 @@ export function Lightbox({
         src={src}
         alt={alt}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] max-w-[95vw] rounded-lg object-contain shadow-2xl"
+        className="max-h-[92vh] max-w-[95vw] rounded-panel object-contain shadow-2xl"
       />
     </div>
   );

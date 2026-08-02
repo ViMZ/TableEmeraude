@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { panelClass, EmptyState } from "@/components/ui";
 import { Lightbox } from "./Lightbox";
 
 export type MapView = { id: string; name: string };
@@ -15,9 +16,9 @@ export function MapGallery({ maps }: { maps: MapView[] }) {
 
   if (maps.length === 0) {
     return (
-      <p className="mt-6 rounded-xl border border-dashed border-divider p-6 text-center text-sm text-content-muted">
+      <EmptyState icon="🗺️" title="Aucune carte" className="mt-6">
         Aucune carte disponible pour l&apos;instant.
-      </p>
+      </EmptyState>
     );
   }
 
@@ -29,7 +30,10 @@ export function MapGallery({ maps }: { maps: MapView[] }) {
             <button
               type="button"
               onClick={() => setOpen(m)}
-              className="group block w-full overflow-hidden rounded-lg border border-divider bg-base-700 text-left transition-colors hover:border-blurple"
+              className={panelClass({
+                interactive: true,
+                className: "group block w-full overflow-hidden text-left",
+              })}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

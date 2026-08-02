@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMj, getGameBySlug } from "@/lib/auth/dal";
 import { MjHeader } from "@/components/mj/MjHeader";
+import { Panel, panelClass } from "@/components/ui";
 import { CopyInviteLink } from "./CopyInviteLink";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -43,12 +44,12 @@ export default async function MjGamePage({ params }: Params) {
         >
           ← Mes JDR
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-content-strong">
+        <h1 className="mt-2 font-display text-2xl font-bold text-content-strong">
           {game.name}
         </h1>
 
-        <section className="mt-6 rounded-xl border border-divider bg-base-700 p-5">
-          <h2 className="text-sm font-semibold text-content-strong">
+        <Panel className="mt-6 p-5">
+          <h2 className="font-display text-sm font-semibold text-content-strong">
             Lien pour les joueurs
           </h2>
           <p className="mb-3 mt-1 text-sm text-content-muted">
@@ -56,19 +57,24 @@ export default async function MjGamePage({ params }: Params) {
             de passe) et retrouvera sa fiche.
           </p>
           <CopyInviteLink token={game.inviteToken} />
-        </section>
+        </Panel>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SECTIONS.map((s) => (
             <Link
               key={s.key}
               href={`/mj/${game.slug}/${s.key}`}
-              className="group rounded-xl border border-divider bg-base-700 p-5 transition-colors hover:border-blurple hover:bg-base-500/60"
+              className={panelClass({
+                interactive: true,
+                className: "group p-5",
+              })}
             >
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-base-500 text-xl">
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-control border border-iron bg-base-500 text-xl">
                 {s.emoji}
               </div>
-              <h3 className="font-bold text-content-strong">{s.label}</h3>
+              <h3 className="font-display font-bold text-content-strong">
+                {s.label}
+              </h3>
               <p className="mt-0.5 text-sm text-content-faint">{s.desc}</p>
             </Link>
           ))}

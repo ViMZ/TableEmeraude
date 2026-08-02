@@ -28,9 +28,9 @@ export function PlayerNav({ token }: { token: string }) {
           <Link
             key={item.key}
             href={href}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 font-display text-sm font-medium tracking-wide transition-colors ${
               active
-                ? "border-blurple text-content-strong"
+                ? "border-torch text-torch"
                 : "border-transparent text-content-muted hover:text-content-strong"
             }`}
           >

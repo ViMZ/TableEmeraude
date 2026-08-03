@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { games, players } from "@/lib/db/schema";
+import { games, players, systems } from "@/lib/db/schema";
 import {
   MJ_COOKIE,
   playerCookieName,
@@ -29,17 +29,33 @@ export async function requireMj() {
   return session;
 }
 
-/* --------------------------- Résolution JDR --------------------------- */
+/* --------------------------- Résolution Système --------------------------- */
 
-/** JDR par son jeton d'invitation (URL joueurs). */
+/** Système de jeu par son slug (URL MJ). */
+export const getSystemBySlug = cache(async (slug: string) => {
+  return db.query.systems.findFirst({ where: eq(systems.slug, slug) });
+});
+
+/** Système de jeu par son id (ex. depuis `game.systemId`). */
+export const getSystemById = cache(async (id: string) => {
+  return db.query.systems.findFirst({ where: eq(systems.id, id) });
+});
+
+/* --------------------------- Résolution Session --------------------------- */
+
+/** Session par son jeton d'invitation (URL joueurs). */
 export const getGameByToken = cache(async (token: string) => {
   return db.query.games.findFirst({ where: eq(games.inviteToken, token) });
 });
 
-/** JDR par son slug (URL MJ). */
-export const getGameBySlug = cache(async (slug: string) => {
-  return db.query.games.findFirst({ where: eq(games.slug, slug) });
-});
+/** Session par son slug (URL MJ), toujours scopée à son système parent. */
+export const getSessionBySlug = cache(
+  async (systemId: string, slug: string) => {
+    return db.query.games.findFirst({
+      where: and(eq(games.systemId, systemId), eq(games.slug, slug)),
+    });
+  },
+);
 
 /* --------------------------- Session joueur --------------------------- */
 

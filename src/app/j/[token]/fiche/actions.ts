@@ -3,7 +3,11 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { characterSheets } from "@/lib/db/schema";
-import { getGameByToken, getPlayerSession } from "@/lib/auth/dal";
+import {
+  getGameByToken,
+  getPlayerSession,
+  getSystemById,
+} from "@/lib/auth/dal";
 import { coerceData, parseTemplate } from "@/lib/sheets/resolve";
 
 export type SheetActionState = { error?: string; ok?: boolean };
@@ -24,7 +28,8 @@ export async function saveCharacterSheet(
   const current = await getPlayerSession(game.id);
   if (!current) return { error: "Session expirée. Reconnecte-toi." };
 
-  const template = parseTemplate(game.config);
+  const system = await getSystemById(game.systemId);
+  const template = parseTemplate(system?.config);
   if (!template) return { error: "Le MJ n'a pas encore configuré la fiche." };
 
   const data = coerceData(template, raw);

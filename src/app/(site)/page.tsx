@@ -12,7 +12,7 @@ export default function Home() {
         </Badge>
         <h1 className="max-w-3xl font-display text-4xl font-bold tracking-tight text-content-strong md:text-6xl">
           Le repaire de vos parties de{" "}
-          <span className="text-torch">JDR entre amis</span>
+          <span className="text-torch">jeu de rôle entre amis</span>
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-content-muted">
           JDRoad rassemble vos cartes, vos fiches de personnage et vos notes de
@@ -37,9 +37,9 @@ export default function Home() {
             Vous êtes Maître du Jeu ?
           </h2>
           <p className="flex-1 text-content-muted">
-            Créez et configurez vos JDR : cartes, fiches et notes. Chaque partie
-            a son espace isolé, et vous obtenez un lien unique à partager avec
-            vos joueurs.
+            Créez vos systèmes de jeu (règles, gabarit, cartes, documents), puis
+            ouvrez-y des sessions. Chaque session a son espace isolé et son lien
+            unique à partager avec vos joueurs.
           </p>
           <Link
             href="/mj"

@@ -4,28 +4,30 @@ import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { documents } from "@/lib/db/schema";
-import { getGameBySlug, requireMj } from "@/lib/auth/dal";
+import { getSystemBySlug, requireMj } from "@/lib/auth/dal";
 import { MjHeader } from "@/components/mj/MjHeader";
 import { DocumentManager } from "./DocumentManager";
 
-type Params = { params: Promise<{ slug: string }> };
+type Params = { params: Promise<{ systemSlug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { slug } = await params;
-  const game = await getGameBySlug(slug);
-  return { title: game ? `Documents — ${game.name}` : "JDR introuvable" };
+  const { systemSlug } = await params;
+  const system = await getSystemBySlug(systemSlug);
+  return {
+    title: system ? `Documents — ${system.name}` : "Système introuvable",
+  };
 }
 
 export default async function MjDocumentsPage({ params }: Params) {
   await requireMj();
-  const { slug } = await params;
-  const game = await getGameBySlug(slug);
-  if (!game) notFound();
+  const { systemSlug } = await params;
+  const system = await getSystemBySlug(systemSlug);
+  if (!system) notFound();
 
   const docs = db
     .select()
     .from(documents)
-    .where(eq(documents.gameId, game.id))
+    .where(eq(documents.systemId, system.id))
     .orderBy(asc(documents.sortOrder))
     .all();
 
@@ -34,10 +36,10 @@ export default async function MjDocumentsPage({ params }: Params) {
       <MjHeader />
       <main className="mx-auto max-w-4xl px-4 py-6">
         <Link
-          href={`/mj/${game.slug}`}
+          href={`/mj/${system.slug}`}
           className="text-sm text-content-muted hover:text-content-strong"
         >
-          ← {game.name}
+          ← {system.name}
         </Link>
         <h1 className="mt-2 font-display text-2xl font-bold text-content-strong">
           Documents de référence
@@ -47,7 +49,7 @@ export default async function MjDocumentsPage({ params }: Params) {
           pour les rendre consultables par les joueurs.
         </p>
         <DocumentManager
-          slug={game.slug}
+          systemSlug={system.slug}
           documents={docs.map((d) => ({
             id: d.id,
             name: d.name,

@@ -12,10 +12,10 @@ export type MapAdminView = { id: string; name: string; isUnlocked: boolean };
 const initial: UploadState = {};
 
 export function MapManager({
-  slug,
+  systemSlug,
   maps,
 }: {
-  slug: string;
+  systemSlug: string;
   maps: MapAdminView[];
 }) {
   const router = useRouter();
@@ -45,7 +45,7 @@ export function MapManager({
         action={action}
         className={panelClass({ className: "p-4" })}
       >
-        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="systemSlug" value={systemSlug} />
         <label className="mb-2 block font-display text-sm font-semibold text-content-strong">
           Ajouter une carte
         </label>
@@ -103,7 +103,7 @@ export function MapManager({
                 </Badge>
                 <button
                   type="button"
-                  onClick={() => mutate(() => toggleMapLock(slug, m.id))}
+                  onClick={() => mutate(() => toggleMapLock(systemSlug, m.id))}
                   disabled={busy}
                   className="rounded-control px-2 py-1 text-lg transition-colors hover:bg-base-500/60 disabled:opacity-50"
                   aria-label={m.isUnlocked ? "Verrouiller" : "Déverrouiller"}
@@ -113,7 +113,7 @@ export function MapManager({
                 </button>
                 <button
                   type="button"
-                  onClick={() => mutate(() => deleteMap(slug, m.id))}
+                  onClick={() => mutate(() => deleteMap(systemSlug, m.id))}
                   disabled={busy}
                   className="rounded-control px-2 py-1 text-content-muted transition-colors hover:bg-base-500/60 hover:text-red disabled:opacity-50"
                   aria-label="Supprimer la carte"

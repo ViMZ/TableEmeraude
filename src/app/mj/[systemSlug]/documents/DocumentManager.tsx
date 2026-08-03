@@ -28,10 +28,10 @@ export type DocView = {
 const initial: UploadState = {};
 
 export function DocumentManager({
-  slug,
+  systemSlug,
   documents,
 }: {
-  slug: string;
+  systemSlug: string;
   documents: DocView[];
 }) {
   const router = useRouter();
@@ -61,7 +61,7 @@ export function DocumentManager({
         action={action}
         className={panelClass({ className: "p-4" })}
       >
-        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="systemSlug" value={systemSlug} />
         <label className="mb-2 block font-display text-sm font-semibold text-content-strong">
           Ajouter un document
         </label>
@@ -131,7 +131,7 @@ export function DocumentManager({
               </a>
               <button
                 type="button"
-                onClick={() => mutate(() => toggleDocumentLock(slug, d.id))}
+                onClick={() => mutate(() => toggleDocumentLock(systemSlug, d.id))}
                 disabled={busy}
                 className="rounded-control px-2 py-1.5 text-lg transition-colors hover:bg-base-500/60 disabled:opacity-50"
                 aria-label={d.isUnlocked ? "Verrouiller" : "Déverrouiller"}
@@ -141,7 +141,7 @@ export function DocumentManager({
               </button>
               <button
                 type="button"
-                onClick={() => mutate(() => deleteDocument(slug, d.id))}
+                onClick={() => mutate(() => deleteDocument(systemSlug, d.id))}
                 disabled={busy}
                 className="rounded-control px-2 py-1.5 text-content-muted transition-colors hover:bg-base-500/60 hover:text-red disabled:opacity-50"
                 aria-label="Supprimer le document"

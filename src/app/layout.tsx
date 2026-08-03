@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "JDRoad — Le support de vos parties de JDR",
+    default: "JDRoad — Le repaire de vos parties de jeu de rôle",
     template: "%s · JDRoad",
   },
   description:

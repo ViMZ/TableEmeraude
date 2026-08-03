@@ -8,17 +8,44 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 /**
- * Un JDR (partie/campagne). Racine de tout le cloisonnement : chaque autre
- * entité référence `game_id`, et toute requête est filtrée par ce champ.
+ * Système de jeu (un « univers » de règles : gabarit de fiche + cartes +
+ * documents partagés). Le MJ le crée d'abord, puis y attache des sessions.
+ * C'est ici que vit le gabarit de fiche (`config.sheet`), commun à toutes ses
+ * sessions.
  */
-export const games = sqliteTable("games", {
+export const systems = sqliteTable("systems", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   // Identifiant lisible utilisé dans les URL côté MJ.
   slug: text("slug").notNull().unique(),
+  // Config libre du système (porte `config.sheet` = gabarit de fiche).
+  config: text("config", { mode: "json" })
+    .$type<Record<string, unknown>>()
+    .notNull()
+    .default(sql`'{}'`),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+/**
+ * Session (une partie concrète jouée à partir d'un système). Racine du
+ * cloisonnement joueur : players, fiches, notes et jets référencent `game_id`
+ * et toute requête est filtrée par ce champ. Chaque session a son propre lien
+ * d'invitation.
+ */
+export const games = sqliteTable("games", {
+  id: text("id").primaryKey(),
+  // Système de jeu parent (supprimer le système supprime ses sessions).
+  systemId: text("system_id")
+    .notNull()
+    .references(() => systems.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  // Identifiant lisible utilisé dans les URL côté MJ (unique par système).
+  slug: text("slug").notNull().unique(),
   // Jeton non devinable : c'est le lien unique donné aux joueurs.
   inviteToken: text("invite_token").notNull().unique(),
-  // Config libre par JDR (ex. gabarit de fiche), remplie plus tard.
+  // Config libre par session (le gabarit de fiche vit désormais sur le système).
   config: text("config", { mode: "json" })
     .$type<Record<string, unknown>>()
     .notNull()
@@ -72,14 +99,15 @@ export const characterSheets = sqliteTable(
 );
 
 /**
- * Carte. Les joueurs ne voient que celles dont `is_unlocked = true`.
- * L'image est servie par un Route Handler qui revérifie ce flag.
+ * Carte, rattachée au SYSTÈME (partagée par toutes ses sessions). Les joueurs
+ * ne voient que celles dont `is_unlocked = true`. L'image est servie par un
+ * Route Handler qui revérifie ce flag.
  */
 export const maps = sqliteTable("maps", {
   id: text("id").primaryKey(),
-  gameId: text("game_id")
+  systemId: text("system_id")
     .notNull()
-    .references(() => games.id, { onDelete: "cascade" }),
+    .references(() => systems.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   imagePath: text("image_path").notNull(),
   isUnlocked: integer("is_unlocked", { mode: "boolean" })
@@ -134,18 +162,19 @@ export const notes = sqliteTable("notes", {
 });
 
 /**
- * Document de référence uploadé par le MJ. Verrouillable comme les cartes :
- * les joueurs ne voient que ceux dont `is_unlocked = true`. Le fichier est servi
- * par un Route Handler qui revérifie l'appartenance au JDR (et le déverrouillage
- * pour les joueurs). `file_name` est un basename généré côté serveur (uuid).
+ * Document de référence uploadé par le MJ, rattaché au SYSTÈME (partagé par
+ * toutes ses sessions). Verrouillable comme les cartes : les joueurs ne voient
+ * que ceux dont `is_unlocked = true`. Le fichier est servi par un Route Handler
+ * qui revérifie l'appartenance au système (et le déverrouillage pour les
+ * joueurs). `file_name` est un basename généré côté serveur (uuid).
  */
 export const documents = sqliteTable(
   "documents",
   {
     id: text("id").primaryKey(),
-    gameId: text("game_id")
+    systemId: text("system_id")
       .notNull()
-      .references(() => games.id, { onDelete: "cascade" }),
+      .references(() => systems.id, { onDelete: "cascade" }),
     // Nom affiché (par défaut le nom du fichier d'origine).
     name: text("name").notNull(),
     // Basename stocké sur disque (`<uuid>.<ext>`), jamais fourni par le client.
@@ -160,9 +189,10 @@ export const documents = sqliteTable(
       .notNull()
       .default(sql`(unixepoch())`),
   },
-  (t) => [index("documents_game_sort_idx").on(t.gameId, t.sortOrder)],
+  (t) => [index("documents_system_sort_idx").on(t.systemId, t.sortOrder)],
 );
 
+export type System = typeof systems.$inferSelect;
 export type Game = typeof games.$inferSelect;
 export type Player = typeof players.$inferSelect;
 export type CharacterSheet = typeof characterSheets.$inferSelect;

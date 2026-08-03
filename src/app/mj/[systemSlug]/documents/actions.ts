@@ -5,22 +5,22 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { documents, type Game } from "@/lib/db/schema";
-import { getGameBySlug, requireMj } from "@/lib/auth/dal";
+import { documents, type System } from "@/lib/db/schema";
+import { getSystemBySlug, requireMj } from "@/lib/auth/dal";
 import { getUploadsDir } from "@/lib/env";
 import { MAX_SIZE, extOf, mimeForExt } from "@/lib/documents/constants";
 
 export type UploadState = { error?: string; ok?: boolean };
 
-/** Résout le JDR après avoir exigé une session MJ. */
-async function mjGame(slug: string): Promise<Game | undefined> {
+/** Résout le système après avoir exigé une session MJ. */
+async function mjSystem(systemSlug: string): Promise<System | undefined> {
   await requireMj();
-  return getGameBySlug(slug);
+  return getSystemBySlug(systemSlug);
 }
 
-/** Répertoire disque des documents d'un JDR. */
-function docsDir(gameId: string): string {
-  return path.join(getUploadsDir(), "documents", gameId);
+/** Répertoire disque des documents d'un système. */
+function docsDir(systemId: string): string {
+  return path.join(getUploadsDir(), "documents", systemId);
 }
 
 /** Upload d'un document (verrouillé par défaut). Validé type + taille. */
@@ -28,9 +28,9 @@ export async function uploadDocument(
   _prev: UploadState,
   formData: FormData,
 ): Promise<UploadState> {
-  const slug = String(formData.get("slug") ?? "");
-  const game = await mjGame(slug);
-  if (!game) return { error: "JDR introuvable." };
+  const systemSlug = String(formData.get("systemSlug") ?? "");
+  const system = await mjSystem(systemSlug);
+  if (!system) return { error: "Système introuvable." };
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
@@ -45,7 +45,7 @@ export async function uploadDocument(
 
   const id = crypto.randomUUID();
   const fileName = `${id}.${ext}`;
-  const dir = docsDir(game.id);
+  const dir = docsDir(system.id);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(
     path.join(dir, fileName),
@@ -56,13 +56,13 @@ export async function uploadDocument(
     db
       .select({ m: sql<number>`coalesce(max(${documents.sortOrder}), 0)` })
       .from(documents)
-      .where(eq(documents.gameId, game.id))
+      .where(eq(documents.systemId, system.id))
       .get()?.m ?? 0;
 
   db.insert(documents)
     .values({
       id,
-      gameId: game.id,
+      systemId: system.id,
       name: file.name.slice(0, 200) || fileName,
       fileName,
       mimeType: mime,
@@ -73,45 +73,48 @@ export async function uploadDocument(
     })
     .run();
 
-  revalidatePath(`/mj/${slug}/documents`);
+  revalidatePath(`/mj/${systemSlug}/documents`);
   return { ok: true };
 }
 
 /** Bascule le déverrouillage d'un document (visible/invisible côté joueur). */
 export async function toggleDocumentLock(
-  slug: string,
+  systemSlug: string,
   id: string,
 ): Promise<void> {
-  const game = await mjGame(slug);
-  if (!game) return;
+  const system = await mjSystem(systemSlug);
+  if (!system) return;
   const row = db
     .select()
     .from(documents)
-    .where(and(eq(documents.id, id), eq(documents.gameId, game.id)))
+    .where(and(eq(documents.id, id), eq(documents.systemId, system.id)))
     .get();
   if (!row) return;
 
   db.update(documents)
     .set({ isUnlocked: !row.isUnlocked })
-    .where(and(eq(documents.id, id), eq(documents.gameId, game.id)))
+    .where(and(eq(documents.id, id), eq(documents.systemId, system.id)))
     .run();
-  revalidatePath(`/mj/${slug}/documents`);
+  revalidatePath(`/mj/${systemSlug}/documents`);
 }
 
 /** Supprime un document (ligne + fichier disque). */
-export async function deleteDocument(slug: string, id: string): Promise<void> {
-  const game = await mjGame(slug);
-  if (!game) return;
+export async function deleteDocument(
+  systemSlug: string,
+  id: string,
+): Promise<void> {
+  const system = await mjSystem(systemSlug);
+  if (!system) return;
   const row = db
     .select()
     .from(documents)
-    .where(and(eq(documents.id, id), eq(documents.gameId, game.id)))
+    .where(and(eq(documents.id, id), eq(documents.systemId, system.id)))
     .get();
   if (!row) return;
 
   db.delete(documents)
-    .where(and(eq(documents.id, id), eq(documents.gameId, game.id)))
+    .where(and(eq(documents.id, id), eq(documents.systemId, system.id)))
     .run();
-  await fs.rm(path.join(docsDir(game.id), row.fileName), { force: true });
-  revalidatePath(`/mj/${slug}/documents`);
+  await fs.rm(path.join(docsDir(system.id), row.fileName), { force: true });
+  revalidatePath(`/mj/${systemSlug}/documents`);
 }

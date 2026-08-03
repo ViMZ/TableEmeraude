@@ -459,10 +459,10 @@ function SectionCard({
 /* ------------------------------ Éditeur complet ------------------------------ */
 
 export function SheetTemplateEditor({
-  slug,
+  systemSlug,
   initialTemplate,
 }: {
-  slug: string;
+  systemSlug: string;
   initialTemplate: SheetTemplate;
 }) {
   const [sections, setSections] = useState<Section[]>(initialTemplate.sections);
@@ -490,12 +490,12 @@ export function SheetTemplateEditor({
 
   return (
     <form action={action} className="mt-6 flex flex-col gap-4">
-      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="systemSlug" value={systemSlug} />
       <input type="hidden" name="template" value={JSON.stringify(template)} />
 
       {sections.length === 0 ? (
         <EmptyState icon="📋" title="Aucune section pour l'instant">
-          Ajoute-en une ci-dessous pour composer la fiche de ce JDR.
+          Ajoute-en une ci-dessous pour composer la fiche de ce système.
         </EmptyState>
       ) : (
         sections.map((s, i) => (

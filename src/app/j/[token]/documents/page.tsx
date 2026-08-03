@@ -21,11 +21,13 @@ export default async function PlayerDocumentsPage({
 
   const { player } = await requirePlayer(game.id, token);
 
-  // Seuls les documents déverrouillés sont visibles des joueurs.
+  // Les documents sont partagés au niveau du système ; seuls les déverrouillés.
   const docs = db
     .select()
     .from(documents)
-    .where(and(eq(documents.gameId, game.id), eq(documents.isUnlocked, true)))
+    .where(
+      and(eq(documents.systemId, game.systemId), eq(documents.isUnlocked, true)),
+    )
     .orderBy(asc(documents.sortOrder))
     .all();
 

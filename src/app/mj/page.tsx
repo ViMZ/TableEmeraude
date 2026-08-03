@@ -2,55 +2,60 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { desc } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { games } from "@/lib/db/schema";
+import { systems } from "@/lib/db/schema";
 import { requireMj } from "@/lib/auth/dal";
 import { MjHeader } from "@/components/mj/MjHeader";
 import { Panel, panelClass, EmptyState } from "@/components/ui";
-import { CreateGameForm } from "./CreateGameForm";
+import { CreateSystemForm } from "./CreateSystemForm";
 
-export const metadata: Metadata = { title: "Mes JDR" };
+export const metadata: Metadata = { title: "Mes systèmes de jeu" };
 
 export default async function MjDashboardPage() {
   await requireMj();
 
-  const allGames = db.select().from(games).orderBy(desc(games.createdAt)).all();
+  const allSystems = db
+    .select()
+    .from(systems)
+    .orderBy(desc(systems.createdAt))
+    .all();
 
   return (
     <>
       <MjHeader />
       <main className="mx-auto max-w-6xl px-4 py-10">
         <h1 className="font-display text-2xl font-bold text-content-strong">
-          Mes JDR
+          Mes systèmes de jeu
         </h1>
         <p className="mt-1 text-content-muted">
-          Crée et gère tes parties. Chaque JDR a son propre espace isolé.
+          Crée un système (règles + gabarit de fiche, cartes et documents), puis
+          ouvre-y des sessions de jeu.
         </p>
 
         <Panel className="mt-6 p-5">
-          <CreateGameForm />
+          <CreateSystemForm />
         </Panel>
 
         <div className="mt-8">
-          {allGames.length === 0 ? (
-            <EmptyState icon="📜" title="Aucun JDR pour l'instant">
+          {allSystems.length === 0 ? (
+            <EmptyState icon="📜" title="Aucun système pour l'instant">
               Crée le premier ci-dessus.
             </EmptyState>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {allGames.map((game) => (
-                <li key={game.id}>
+              {allSystems.map((system) => (
+                <li key={system.id}>
                   <Link
-                    href={`/mj/${game.slug}`}
+                    href={`/mj/${system.slug}`}
                     className={panelClass({
                       interactive: true,
                       className: "group block p-5",
                     })}
                   >
                     <h2 className="font-display text-lg font-bold text-content-strong">
-                      {game.name}
+                      {system.name}
                     </h2>
                     <p className="mt-1 text-sm text-content-faint">
-                      /{game.slug}
+                      /{system.slug}
                     </p>
                     <span className="mt-4 inline-block font-display text-sm font-semibold text-torch opacity-0 transition-opacity group-hover:opacity-100">
                       Ouvrir →

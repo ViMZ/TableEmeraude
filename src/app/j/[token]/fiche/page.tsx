@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { characterSheets } from "@/lib/db/schema";
-import { getGameByToken, requirePlayer } from "@/lib/auth/dal";
+import {
+  getGameByToken,
+  getSystemById,
+  requirePlayer,
+} from "@/lib/auth/dal";
 import { PlayerHeader } from "@/components/joueur/PlayerHeader";
 import { RollLog } from "@/components/dice/RollLog";
 import { coerceData, parseTemplate } from "@/lib/sheets/resolve";
@@ -19,7 +23,8 @@ export default async function PlayerFichePage({
   if (!game) notFound();
 
   const { player } = await requirePlayer(game.id, token);
-  const template = parseTemplate(game.config);
+  const system = await getSystemById(game.systemId);
+  const template = parseTemplate(system?.config);
   const sheet = db
     .select()
     .from(characterSheets)
@@ -40,8 +45,8 @@ export default async function PlayerFichePage({
         </h1>
         {!template || template.sections.length === 0 ? (
           <p className="mt-4 rounded-panel border-2 border-dashed border-iron p-6 text-center text-sm text-content-muted">
-            Le MJ n&apos;a pas encore configuré la fiche de ce JDR. Reviens plus
-            tard&nbsp;!
+            Le MJ n&apos;a pas encore configuré la fiche de ce système de jeu.
+            Reviens plus tard&nbsp;!
           </p>
         ) : (
           <CharacterSheetForm

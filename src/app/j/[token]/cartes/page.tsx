@@ -17,11 +17,11 @@ export default async function PlayerCartesPage({
 
   const { player } = await requirePlayer(game.id, token);
 
-  // Seules les cartes déverrouillées sont visibles des joueurs.
+  // Les cartes sont partagées au niveau du système ; seules les déverrouillées.
   const rows = db
     .select()
     .from(maps)
-    .where(and(eq(maps.gameId, game.id), eq(maps.isUnlocked, true)))
+    .where(and(eq(maps.systemId, game.systemId), eq(maps.isUnlocked, true)))
     .orderBy(asc(maps.sortOrder))
     .all();
 

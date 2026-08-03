@@ -3,15 +3,15 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { documents } from "@/lib/db/schema";
+import { documents, games } from "@/lib/db/schema";
 import { getMjSession, getPlayerSession } from "@/lib/auth/dal";
 import { getUploadsDir } from "@/lib/env";
 
 /**
- * Sert un document de référence. Frontière de sécurité : on autorise le MJ, OU
- * un joueur du **même JDR** ET seulement si le document est **déverrouillé**.
- * `?download=1` force le téléchargement (Content-Disposition: attachment).
- * `file_name` est un uuid généré côté serveur → aucun risque de path traversal.
+ * Sert un document de référence, rattaché à un SYSTÈME. Frontière de sécurité :
+ * MJ (tout), OU un joueur ayant une session valide sur une session de ce système
+ * ET seulement si le document est **déverrouillé**. `?download=1` force le
+ * téléchargement. `file_name` est un uuid serveur → aucun path traversal.
  */
 export async function GET(
   request: NextRequest,
@@ -22,19 +22,29 @@ export async function GET(
   const doc = db.select().from(documents).where(eq(documents.id, id)).get();
   if (!doc) return new Response("Introuvable", { status: 404 });
 
-  // Autorisation : MJ (tout), sinon joueur du JDR + document déverrouillé.
+  // Autorisation : MJ (tout), sinon joueur d'une session du système + document déverrouillé.
   const isMj = (await getMjSession()) !== null;
   if (!isMj) {
-    const player = await getPlayerSession(doc.gameId);
-    if (!player || !doc.isUnlocked) {
-      return new Response("Accès refusé", { status: 403 });
+    if (!doc.isUnlocked) return new Response("Accès refusé", { status: 403 });
+    const sessions = db
+      .select({ id: games.id })
+      .from(games)
+      .where(eq(games.systemId, doc.systemId))
+      .all();
+    let ok = false;
+    for (const s of sessions) {
+      if (await getPlayerSession(s.id)) {
+        ok = true;
+        break;
+      }
     }
+    if (!ok) return new Response("Accès refusé", { status: 403 });
   }
 
   const filePath = path.join(
     getUploadsDir(),
     "documents",
-    doc.gameId,
+    doc.systemId,
     doc.fileName,
   );
 

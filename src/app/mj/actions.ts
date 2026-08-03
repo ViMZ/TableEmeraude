@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { games } from "@/lib/db/schema";
+import { systems } from "@/lib/db/schema";
 import { requireMj } from "@/lib/auth/dal";
 import { verifyPassword } from "@/lib/auth/password";
 import {
@@ -44,8 +44,8 @@ export async function mjLogout(): Promise<void> {
   redirect("/mj/login");
 }
 
-/** Crée un JDR (slug unique + jeton d'invitation) et redirige vers sa vue. */
-export async function createGame(
+/** Crée un système de jeu (slug unique) et redirige vers sa vue. */
+export async function createSystem(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
@@ -67,17 +67,15 @@ export async function createGame(
   let slug = base;
   for (let i = 0; i < 20; i++) {
     const existing = db
-      .select({ id: games.id })
-      .from(games)
-      .where(eq(games.slug, slug))
+      .select({ id: systems.id })
+      .from(systems)
+      .where(eq(systems.slug, slug))
       .get();
     if (!existing) break;
     slug = `${base}-${newInviteToken().slice(0, 4).toLowerCase()}`;
   }
 
-  db.insert(games)
-    .values({ id: newId(), name, slug, inviteToken: newInviteToken() })
-    .run();
+  db.insert(systems).values({ id: newId(), name, slug }).run();
 
   redirect(`/mj/${slug}`);
 }

@@ -3,16 +3,16 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { maps } from "@/lib/db/schema";
+import { games, maps } from "@/lib/db/schema";
 import { getMjSession, getPlayerSession } from "@/lib/auth/dal";
 import { getUploadsDir } from "@/lib/env";
 import { extOf, mimeForImage } from "@/lib/maps/constants";
 
 /**
- * Sert l'image d'une carte, affichée **dans l'application**. Frontière de
- * sécurité identique aux documents : MJ (tout), OU joueur du même JDR ET carte
- * **déverrouillée**. `image_path` est un uuid généré côté serveur → pas de path
- * traversal. Toujours servi `inline` (jamais de téléchargement forcé).
+ * Sert l'image d'une carte, affichée **dans l'application**. La carte est
+ * rattachée à un SYSTÈME : MJ (tout), OU joueur ayant une session valide sur
+ * une session de ce système ET carte **déverrouillée**. `image_path` est un
+ * uuid généré côté serveur → pas de path traversal. Toujours servi `inline`.
  */
 export async function GET(
   _request: NextRequest,
@@ -25,16 +25,27 @@ export async function GET(
 
   const isMj = (await getMjSession()) !== null;
   if (!isMj) {
-    const player = await getPlayerSession(map.gameId);
-    if (!player || !map.isUnlocked) {
-      return new Response("Accès refusé", { status: 403 });
+    if (!map.isUnlocked) return new Response("Accès refusé", { status: 403 });
+    // Joueur autorisé s'il a une session valide sur une session du système.
+    const sessions = db
+      .select({ id: games.id })
+      .from(games)
+      .where(eq(games.systemId, map.systemId))
+      .all();
+    let ok = false;
+    for (const s of sessions) {
+      if (await getPlayerSession(s.id)) {
+        ok = true;
+        break;
+      }
     }
+    if (!ok) return new Response("Accès refusé", { status: 403 });
   }
 
   const filePath = path.join(
     getUploadsDir(),
     "maps",
-    map.gameId,
+    map.systemId,
     map.imagePath,
   );
 

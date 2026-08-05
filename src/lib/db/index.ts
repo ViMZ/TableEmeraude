@@ -7,9 +7,12 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { getDataDir, getDbPath } from "@/lib/env";
 import * as schema from "./schema";
 
-// Singleton stocké sur globalThis pour survivre au hot-reload de Next en dev.
+type Db = ReturnType<typeof createDb>;
+
+// Singleton stocké sur globalThis pour survivre au hot-reload de Next en dev
+// (et n'ouvrir la base qu'une fois par processus en prod).
 const globalForDb = globalThis as unknown as {
-  __tableEmeraudeDb?: ReturnType<typeof createDb>;
+  __tableEmeraudeDb?: Db;
 };
 
 function createDb() {
@@ -19,17 +22,44 @@ function createDb() {
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
 
-  const db = drizzle(sqlite, { schema });
+  const database = drizzle(sqlite, { schema });
 
-  // Applique les migrations au démarrage (idempotent).
-  migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
+  // Applique les migrations à la première ouverture (idempotent).
+  migrate(database, { migrationsFolder: path.join(process.cwd(), "drizzle") });
 
-  return db;
+  return database;
 }
 
-export const db = globalForDb.__tableEmeraudeDb ?? createDb();
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.__tableEmeraudeDb = db;
+/**
+ * Connexion **paresseuse** : la base n'est ouverte (et les migrations
+ * appliquées) qu'au premier accès réel, jamais au simple import du module.
+ *
+ * C'est essentiel pour le build : `next build` évalue les modules de route en
+ * parallèle (« Collecting page data using N workers ») et plusieurs routes
+ * importent `db`. Une init au chargement ferait courir plusieurs workers à
+ * ouvrir et **migrer le même fichier SQLite vierge simultanément** → course sur
+ * les `CREATE TABLE` (SQLITE_BUSY) qui casse le build de façon non déterministe.
+ * En paresseux, aucun worker de build ne touche la base ; seule une requête au
+ * runtime déclenche l'ouverture.
+ */
+function getDb(): Db {
+  if (!globalForDb.__tableEmeraudeDb) {
+    globalForDb.__tableEmeraudeDb = createDb();
+  }
+  return globalForDb.__tableEmeraudeDb;
 }
+
+/**
+ * Proxy vers la connexion réelle : chaque accès (`db.select`, `db.insert`, …)
+ * résout la base paresseusement via `getDb()`. L'interface reste identique à un
+ * client Drizzle classique pour tous les appelants.
+ */
+export const db = new Proxy({} as Db, {
+  get(_target, prop, receiver) {
+    const real = getDb() as object;
+    const value = Reflect.get(real, prop, receiver);
+    return typeof value === "function" ? value.bind(real) : value;
+  },
+}) as Db;
 
 export { schema };

@@ -33,6 +33,7 @@ import type {
   SheetData,
   SheetTemplate,
 } from "@/lib/sheets/types";
+import { activeModifiers } from "@/lib/sheets/modifiers";
 import { EmojiPicker } from "@/components/EmojiPicker";
 import { Button, panelClass, Toggle } from "@/components/ui";
 import { saveCharacterSheet } from "./actions";
@@ -964,25 +965,7 @@ export function CharacterSheetForm({
     .filter((s) => s.kind === "attributs")
     .flatMap((s) => s.items.map((it) => ({ id: it.id, name: it.name })));
 
-  const modDetails: Record<string, RollMod[]> = {};
-  for (const s of template.sections) {
-    if (s.kind !== "modificateurs") continue;
-    const d = data.sections[s.id] as ModificateursData | undefined;
-    const disabled = new Set(d?.disabledBase ?? []);
-    const active = [
-      ...s.items.filter((m) => !disabled.has(m.id)),
-      ...(d?.extra ?? []).filter((m) => m.active !== false),
-    ];
-    for (const m of active) {
-      if (!m.targetAttrId) continue;
-      const delta = m.sign === "-" ? -m.value : m.value;
-      if (delta === 0) continue;
-      (modDetails[m.targetAttrId] ??= []).push({
-        name: m.name || "Modificateur",
-        delta,
-      });
-    }
-  }
+  const modDetails = activeModifiers(template, data);
 
   // Enregistrement automatique, debouncé : sauve 700 ms après la dernière
   // modification. Chaque changement annule la sauvegarde précédente en attente.

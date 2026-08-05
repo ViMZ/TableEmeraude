@@ -17,7 +17,7 @@ export function PlayerNav({ token }: { token: string }) {
   const base = `/j/${token}`;
 
   return (
-    <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4">
+    <nav className="mx-auto flex max-w-6xl flex-wrap gap-1 px-4">
       {NAV.map((item) => {
         const href = item.key ? `${base}/${item.key}` : base;
         const active = item.key

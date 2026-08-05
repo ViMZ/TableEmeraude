@@ -13,6 +13,8 @@ import type {
   ArmuresData,
   AttributsData,
   AttributsSection,
+  InformationsData,
+  InformationsSection,
   InventaireData,
   JaugeData,
   JaugesSection,
@@ -49,6 +51,63 @@ function RollTag({
         </span>
       )}
     </span>
+  );
+}
+
+function InformationsRO({
+  section,
+  value,
+}: {
+  section: InformationsSection;
+  value: InformationsData;
+}) {
+  if (section.items.length === 0)
+    return <p className={emptyLine}>Aucun champ.</p>;
+  return (
+    <dl className="flex flex-col gap-3">
+      {section.items.map((f) => {
+        const raw = value.values[f.id];
+        const str = typeof raw === "string" ? raw : "";
+        const arr = Array.isArray(raw) ? raw : [];
+        return (
+          <div key={f.id}>
+            <dt className="text-xs font-medium uppercase tracking-wide text-content-faint">
+              {f.label || "Champ"}
+            </dt>
+            <dd className="mt-0.5 text-sm">
+              {f.type === "multiselect" ? (
+                arr.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {arr.map((v, i) => (
+                      <span
+                        key={i}
+                        className="rounded-control bg-base-500 px-2 py-0.5 text-xs text-content-muted"
+                      >
+                        {v}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-content-faint">—</span>
+                )
+              ) : f.type === "longtext" ? (
+                str ? (
+                  <p className="whitespace-pre-wrap break-words text-content-strong">
+                    {str}
+                  </p>
+                ) : (
+                  <span className="text-content-faint">—</span>
+                )
+              ) : str ? (
+                <span className="text-content-strong">{str}</span>
+              ) : (
+                <span className="text-content-faint">—</span>
+              )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
@@ -319,6 +378,13 @@ function renderSection(
   attrName: (id: string) => string,
 ) {
   switch (section.kind) {
+    case "informations":
+      return (
+        <InformationsRO
+          section={section}
+          value={data as InformationsData}
+        />
+      );
     case "attributs":
       return (
         <AttributsRO

@@ -10,6 +10,9 @@ import type {
   AptitudesSection,
   AttributItem,
   AttributsSection,
+  InfoField,
+  InfoFieldType,
+  InformationsSection,
   JaugeItem,
   JaugesSection,
   ModificateurItem,
@@ -47,6 +50,8 @@ function num(value: string): number {
 function makeSection(kind: SectionKind): Section {
   const id = uid();
   switch (kind) {
+    case "informations":
+      return { id, kind, title: "Informations", items: [] };
     case "attributs":
       return { id, kind, title: "Attributs", items: [] };
     case "aptitudes":
@@ -72,6 +77,130 @@ function makeSection(kind: SectionKind): Section {
 }
 
 /* ------------------------------ Corps par type ------------------------------ */
+
+/** Libellés des types de champ Informations, dans l'ordre du menu. */
+const INFO_FIELD_TYPES: { value: InfoFieldType; label: string }[] = [
+  { value: "text", label: "Texte court" },
+  { value: "longtext", label: "Paragraphe" },
+  { value: "select", label: "Choix unique" },
+  { value: "multiselect", label: "Choix multiple" },
+];
+
+function OptionsEditor({
+  options,
+  onChange,
+}: {
+  options: string[];
+  onChange: (options: string[]) => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-col gap-1.5 border-l border-iron/60 pl-3">
+      <span className="text-xs text-content-faint">Options proposées</span>
+      {options.map((o, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <input
+            value={o}
+            onChange={(e) =>
+              onChange(options.map((x, idx) => (idx === i ? e.target.value : x)))
+            }
+            placeholder={`Option ${i + 1}`}
+            className={`${smallField} w-56`}
+          />
+          <button
+            type="button"
+            onClick={() => onChange(options.filter((_, idx) => idx !== i))}
+            className={iconBtn}
+            aria-label="Supprimer l'option"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChange([...options, ""])}
+        className={`${addRowBtn} self-start`}
+      >
+        + Ajouter une option
+      </button>
+    </div>
+  );
+}
+
+function InformationsBody({
+  section,
+  onChange,
+}: {
+  section: InformationsSection;
+  onChange: (s: InformationsSection) => void;
+}) {
+  const set = (items: InfoField[]) => onChange({ ...section, items });
+  const update = (id: string, patch: Partial<InfoField>) =>
+    set(section.items.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-content-faint">
+        Champs remplis par le joueur (identité, description, histoire…).
+      </p>
+      {section.items.map((it) => {
+        const hasOptions = it.type === "select" || it.type === "multiselect";
+        return (
+          <div
+            key={it.id}
+            className="rounded-control border border-iron/60 bg-base-800/40 p-3"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={it.label}
+                onChange={(e) => update(it.id, { label: e.target.value })}
+                placeholder="Titre (ex. Race, Histoire…)"
+                className={`${smallField} w-48`}
+              />
+              <select
+                value={it.type}
+                onChange={(e) =>
+                  update(it.id, { type: e.target.value as InfoFieldType })
+                }
+                aria-label="Type de champ"
+                className={smallField}
+              >
+                {INFO_FIELD_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => set(section.items.filter((x) => x.id !== it.id))}
+                className={`${iconBtn} ml-auto hover:text-red`}
+                aria-label="Supprimer le champ"
+              >
+                ✕
+              </button>
+            </div>
+            {hasOptions && (
+              <OptionsEditor
+                options={it.options ?? []}
+                onChange={(options) => update(it.id, { options })}
+              />
+            )}
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() =>
+          set([...section.items, { id: uid(), label: "", type: "text" }])
+        }
+        className={addRowBtn}
+      >
+        + Ajouter un champ
+      </button>
+    </div>
+  );
+}
 
 function AttributsBody({
   section,
@@ -429,6 +558,9 @@ function SectionCard({
         </div>
       </div>
 
+      {section.kind === "informations" && (
+        <InformationsBody section={section} onChange={onChange} />
+      )}
       {section.kind === "attributs" && (
         <AttributsBody section={section} onChange={onChange} />
       )}

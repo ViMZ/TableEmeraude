@@ -11,6 +11,12 @@ export const SECTION_KINDS: {
   desc: string;
 }[] = [
   {
+    kind: "informations",
+    label: "Informations",
+    emoji: "📋",
+    desc: "Champs libres (texte, paragraphe, choix) : identité, description, histoire.",
+  },
+  {
     kind: "attributs",
     label: "Attributs",
     emoji: "💪",
@@ -64,6 +70,8 @@ export const LIMITS = {
   maxItemsPerSection: 100,
   maxName: 80,
   maxText: 500,
+  /** Texte long (paragraphe Informations : histoire, personnalité…). */
+  maxLongText: 5000,
   /** Emoji d'objet : quelques caractères (emojis composés/ZWJ possibles). */
   maxEmoji: 16,
   /** Valeur numérique bornée à ±1 000 000, entière. */

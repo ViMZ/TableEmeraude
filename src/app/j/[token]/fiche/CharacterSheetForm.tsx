@@ -21,6 +21,9 @@ import type {
   ArmuresData,
   AttributsData,
   AttributsSection,
+  InfoValue,
+  InformationsData,
+  InformationsSection,
   InventaireData,
   InventaireItem,
   JaugeData,
@@ -124,6 +127,102 @@ function ElementRoll({
 }
 
 /* ------------------------------ Vues par type ------------------------------ */
+
+function InformationsView({
+  section,
+  value,
+  onChange,
+}: {
+  section: InformationsSection;
+  value: InformationsData;
+  onChange: (v: InformationsData) => void;
+}) {
+  const setField = (id: string, v: InfoValue) =>
+    onChange({ values: { ...value.values, [id]: v } });
+
+  if (section.items.length === 0) {
+    return (
+      <p className="text-sm text-content-faint">
+        Aucun champ défini par le MJ.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {section.items.map((f) => {
+        const raw = value.values[f.id];
+        const str = typeof raw === "string" ? raw : "";
+        const arr = Array.isArray(raw) ? raw : [];
+        return (
+          <div key={f.id} className="flex flex-col gap-1">
+            <label className="text-sm font-medium text-content-muted">
+              {f.label || "Champ"}
+            </label>
+            {f.type === "text" && (
+              <input
+                value={str}
+                onChange={(e) => setField(f.id, e.target.value)}
+                className={`${smallField} w-full sm:max-w-md`}
+              />
+            )}
+            {f.type === "longtext" && (
+              <textarea
+                value={str}
+                onChange={(e) => setField(f.id, e.target.value)}
+                rows={4}
+                className={`${smallField} resize-y`}
+              />
+            )}
+            {f.type === "select" && (
+              <select
+                value={str}
+                onChange={(e) => setField(f.id, e.target.value)}
+                className={`${smallField} w-full sm:w-64`}
+              >
+                <option value="">— choisir —</option>
+                {(f.options ?? []).map((o, i) => (
+                  <option key={i} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            )}
+            {f.type === "multiselect" &&
+              ((f.options ?? []).length === 0 ? (
+                <span className="text-sm text-content-faint">
+                  Aucune option définie.
+                </span>
+              ) : (
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                  {(f.options ?? []).map((o, i) => (
+                    <label
+                      key={i}
+                      className="flex items-center gap-1.5 text-sm text-content-strong"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={arr.includes(o)}
+                        onChange={(e) =>
+                          setField(
+                            f.id,
+                            e.target.checked
+                              ? [...arr, o]
+                              : arr.filter((x) => x !== o),
+                          )
+                        }
+                      />
+                      {o}
+                    </label>
+                  ))}
+                </div>
+              ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function AttributsView({
   section,
@@ -879,6 +978,14 @@ function SectionView({
   attributs: AttrOption[];
 }) {
   switch (section.kind) {
+    case "informations":
+      return (
+        <InformationsView
+          section={section}
+          value={data as InformationsData}
+          onChange={onChange}
+        />
+      );
     case "attributs":
       return (
         <AttributsView

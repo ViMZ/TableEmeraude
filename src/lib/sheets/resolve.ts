@@ -10,6 +10,7 @@ import type {
   AptitudeItem,
   ArmeItem,
   ArmureItem,
+  InfoValue,
   InventaireItem,
   ModificateurItem,
   Section,
@@ -201,6 +202,29 @@ const toModificateur = (o: Record<string, unknown>): ModificateurItem => ({
 function coerceSection(section: Section, rawData: unknown): SectionData {
   const rd = asRecord(rawData);
   switch (section.kind) {
+    case "informations": {
+      const src = asRecord(rd.values);
+      const values: Record<string, InfoValue> = {};
+      for (const f of section.items) {
+        const raw = src[f.id];
+        if (f.type === "multiselect") {
+          const opts = new Set(f.options ?? []);
+          values[f.id] = Array.isArray(raw)
+            ? raw.filter(
+                (v): v is string => typeof v === "string" && opts.has(v),
+              )
+            : [];
+        } else if (f.type === "select") {
+          const opts = new Set(f.options ?? []);
+          values[f.id] = typeof raw === "string" && opts.has(raw) ? raw : "";
+        } else {
+          const max =
+            f.type === "longtext" ? LIMITS.maxLongText : LIMITS.maxText;
+          values[f.id] = typeof raw === "string" ? raw.slice(0, max) : "";
+        }
+      }
+      return { values };
+    }
     case "attributs": {
       const src = asRecord(rd.attrs);
       const attrs: Record<string, number> = {};

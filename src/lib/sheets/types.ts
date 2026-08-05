@@ -18,6 +18,7 @@ import type { CompareOp, DiceType } from "@/lib/dice";
 
 /** Types de section proposés au MJ. */
 export type SectionKind =
+  | "informations"
   | "attributs"
   | "aptitudes"
   | "modificateurs"
@@ -68,7 +69,28 @@ export type ModificateurItem = {
   active?: boolean;
 };
 
+/**
+ * Champ de la section « Informations » (identité/description du personnage),
+ * défini par le MJ : un titre + un type de saisie. Les `options` ne servent
+ * qu'aux types à choix.
+ */
+export type InfoFieldType = "text" | "longtext" | "select" | "multiselect";
+
+export type InfoField = {
+  id: string;
+  label: string;
+  type: InfoFieldType;
+  /** Options proposées (types `select`/`multiselect`). */
+  options?: string[];
+};
+
 /* ----------------------------- Sections ----------------------------- */
+
+/** Section « Informations » : champs libres composés par le MJ. */
+export type InformationsSection = SectionBase & {
+  kind: "informations";
+  items: InfoField[];
+};
 
 export type AttributsSection = SectionBase & {
   kind: "attributs";
@@ -107,6 +129,7 @@ export type JaugesSection = SectionBase & {
 };
 
 export type Section =
+  | InformationsSection
   | AttributsSection
   | AptitudesSection
   | ModificateursSection
@@ -190,7 +213,16 @@ export type JaugeData = {
   max?: Record<string, number>;
 };
 
+/**
+ * Valeur d'un champ Informations : `string` (text/longtext/select) ou
+ * `string[]` (multiselect).
+ */
+export type InfoValue = string | string[];
+/** Valeurs joueur de la section Informations, indexées par id de champ. */
+export type InformationsData = { values: Record<string, InfoValue> };
+
 export type SectionData =
+  | InformationsData
   | AttributsData
   | AptitudesData
   | ModificateursData

@@ -46,11 +46,18 @@ const jaugeItem = z.object({
   max: num,
   defaultValue: num,
 });
+const infoField = z.object({
+  id,
+  label: name,
+  type: z.enum(["text", "longtext", "select", "multiselect"]),
+  options: z.array(name).max(LIMITS.maxItemsPerSection).optional(),
+});
 
 const items = <T extends z.ZodTypeAny>(item: T) =>
   z.array(item).max(LIMITS.maxItemsPerSection);
 
 const section = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("informations"), id, title: name, items: items(infoField) }),
   z.object({ kind: z.literal("attributs"), id, title: name, items: items(attributItem) }),
   z.object({ kind: z.literal("aptitudes"), id, title: name, items: items(aptitudeItem) }),
   z.object({

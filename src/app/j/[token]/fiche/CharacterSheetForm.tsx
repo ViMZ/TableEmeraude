@@ -95,17 +95,20 @@ function ElementRoll({
 }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <DiceSelect value={dice} onChange={onDice} />
-      <OpSelect value={op} onChange={onOp} />
-      {onThreshold && op && (
-        <input
-          type="number"
-          value={threshold}
-          onChange={(e) => onThreshold(num(e.target.value))}
-          aria-label="Seuil"
-          className={`${smallField} w-16`}
-        />
-      )}
+      {/* Réglages : petits contrôles groupés (dé · condition · seuil). */}
+      <span className="inline-flex items-center gap-1 rounded-control border border-divider bg-base-900/40 px-1.5 py-1">
+        <DiceSelect value={dice} onChange={onDice} />
+        <OpSelect value={op} onChange={onOp} />
+        {onThreshold && op && (
+          <input
+            type="number"
+            value={threshold}
+            onChange={(e) => onThreshold(num(e.target.value))}
+            aria-label="Seuil"
+            className={`${smallField} w-12 px-1.5 py-1 text-xs`}
+          />
+        )}
+      </span>
       {dice && (
         <RollButton
           dice={dice}

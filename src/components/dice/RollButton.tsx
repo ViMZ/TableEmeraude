@@ -31,10 +31,10 @@ export function RollButton({
         : "text-content-strong";
 
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-2">
       <Button
-        variant="secondary"
-        size="sm"
+        variant="primary"
+        size="md"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
@@ -46,11 +46,12 @@ export function RollButton({
           })
         }
         title={`Lancer ${dice}`}
+        className="min-w-[6rem]"
       >
-        🎲 {dice}
+        🎲 Lancer {dice}
       </Button>
       <span
-        className={`inline-block min-w-[3rem] text-sm font-semibold tabular-nums ${color}`}
+        className={`inline-block min-w-[2.5rem] text-lg font-bold tabular-nums ${color}`}
       >
         {last ? `= ${last.result}` : ""}
       </span>

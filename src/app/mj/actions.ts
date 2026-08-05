@@ -13,6 +13,13 @@ import {
   SESSION_COOKIE_OPTS,
   signSession,
 } from "@/lib/auth/session";
+import {
+  checkRateLimit,
+  clientIp,
+  humanDelay,
+  recordFailure,
+  recordSuccess,
+} from "@/lib/auth/rate-limit";
 import { newId, newInviteToken, slugify } from "@/lib/ids";
 
 export type ActionState = { error?: string };
@@ -30,11 +37,24 @@ export async function mjLogin(
   const password = z.string().min(1).safeParse(formData.get("password"));
   if (!password.success) return { error: "Mot de passe requis." };
 
+  // Anti-bruteforce (par IP), vérifié AVANT le scrypt pour éviter le DoS CPU.
+  const rlKey = `mj:${await clientIp()}`;
+  const gate = checkRateLimit(rlKey);
+  if (!gate.ok) {
+    return {
+      error: `Trop de tentatives. Réessaie dans ${humanDelay(gate.retryAfterSec)}.`,
+    };
+  }
+
   const accounts = db.select().from(mjs).all();
   const match = accounts.find((m) =>
     verifyPassword(password.data, m.passwordHash),
   );
-  if (!match) return { error: "Mot de passe incorrect." };
+  if (!match) {
+    recordFailure(rlKey);
+    return { error: "Mot de passe incorrect." };
+  }
+  recordSuccess(rlKey);
 
   const token = await signSession({ role: "mj", mjId: match.id });
   (await cookies()).set(MJ_COOKIE, token, SESSION_COOKIE_OPTS);

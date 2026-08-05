@@ -12,6 +12,13 @@ import {
   playerCookieName,
   signSession,
 } from "@/lib/auth/session";
+import {
+  checkRateLimit,
+  clientIp,
+  humanDelay,
+  recordFailure,
+  recordSuccess,
+} from "@/lib/auth/rate-limit";
 import { newId } from "@/lib/ids";
 
 export type PlayerActionState = { error?: string };
@@ -96,6 +103,15 @@ export async function loginPlayer(
   const playerId = String(formData.get("playerId") ?? "");
   const password = String(formData.get("password") ?? "");
 
+  // Anti-bruteforce (par JDR + IP), vérifié AVANT le scrypt.
+  const rlKey = `pl:${game.id}:${await clientIp()}`;
+  const gate = checkRateLimit(rlKey);
+  if (!gate.ok) {
+    return {
+      error: `Trop de tentatives. Réessaie dans ${humanDelay(gate.retryAfterSec)}.`,
+    };
+  }
+
   // Le profil doit appartenir à CE JDR (cloisonnement).
   const player = db
     .select()
@@ -103,8 +119,10 @@ export async function loginPlayer(
     .where(and(eq(players.id, playerId), eq(players.gameId, game.id)))
     .get();
   if (!player || !verifyPassword(password, player.passwordHash)) {
+    recordFailure(rlKey);
     return { error: "Mot de passe incorrect." };
   }
+  recordSuccess(rlKey);
 
   db.update(players)
     .set({ lastSeenAt: new Date() })

@@ -217,6 +217,12 @@ function coerceSection(section: Section, rawData: unknown): SectionData {
         } else if (f.type === "select") {
           const opts = new Set(f.options ?? []);
           values[f.id] = typeof raw === "string" && opts.has(raw) ? raw : "";
+        } else if (f.type === "image") {
+          // Basename `nom.ext` géré par le serveur (pas de `..` ni de `/`).
+          values[f.id] =
+            typeof raw === "string" && /^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/.test(raw)
+              ? raw
+              : "";
         } else {
           const max =
             f.type === "longtext" ? LIMITS.maxLongText : LIMITS.maxText;

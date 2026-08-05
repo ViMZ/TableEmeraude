@@ -84,6 +84,7 @@ const INFO_FIELD_TYPES: { value: InfoFieldType; label: string }[] = [
   { value: "longtext", label: "Paragraphe" },
   { value: "select", label: "Choix unique" },
   { value: "multiselect", label: "Choix multiple" },
+  { value: "image", label: "Photo" },
 ];
 
 function OptionsEditor({

@@ -74,7 +74,12 @@ export type ModificateurItem = {
  * défini par le MJ : un titre + un type de saisie. Les `options` ne servent
  * qu'aux types à choix.
  */
-export type InfoFieldType = "text" | "longtext" | "select" | "multiselect";
+export type InfoFieldType =
+  | "text"
+  | "longtext"
+  | "select"
+  | "multiselect"
+  | "image";
 
 export type InfoField = {
   id: string;

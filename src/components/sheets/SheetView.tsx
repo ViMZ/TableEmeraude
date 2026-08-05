@@ -25,10 +25,8 @@ import type {
   SheetData,
   SheetTemplate,
 } from "@/lib/sheets/types";
-import { panelClass } from "@/components/ui";
+import { CollapsibleSection } from "@/components/CollapsibleSection";
 
-const card = panelClass({ className: "p-4" });
-const sectionTitle = "mb-3 font-display font-bold text-content-strong";
 const emptyLine = "text-sm text-content-faint";
 
 /** Pastille figée « dé + condition » (équivalent lecture seule du lanceur). */
@@ -57,9 +55,13 @@ function RollTag({
 function InformationsRO({
   section,
   value,
+  gameId,
+  playerId,
 }: {
   section: InformationsSection;
   value: InformationsData;
+  gameId: string;
+  playerId: string;
 }) {
   if (section.items.length === 0)
     return <p className={emptyLine}>Aucun champ.</p>;
@@ -75,7 +77,18 @@ function InformationsRO({
               {f.label || "Champ"}
             </dt>
             <dd className="mt-0.5 text-sm">
-              {f.type === "multiselect" ? (
+              {f.type === "image" ? (
+                str ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`/api/character-image/${gameId}/${playerId}/${str}`}
+                    alt="Photo du personnage"
+                    className="h-32 w-32 rounded-panel border border-iron object-cover"
+                  />
+                ) : (
+                  <span className="text-content-faint">—</span>
+                )
+              ) : f.type === "multiselect" ? (
                 arr.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {arr.map((v, i) => (
@@ -376,6 +389,8 @@ function renderSection(
   data: SectionData | undefined,
   mods: Record<string, RollMod[]>,
   attrName: (id: string) => string,
+  gameId: string,
+  playerId: string,
 ) {
   switch (section.kind) {
     case "informations":
@@ -383,6 +398,8 @@ function renderSection(
         <InformationsRO
           section={section}
           value={data as InformationsData}
+          gameId={gameId}
+          playerId={playerId}
         />
       );
     case "attributs":
@@ -441,9 +458,13 @@ function renderSection(
 export function SheetView({
   template,
   data,
+  gameId,
+  playerId,
 }: {
   template: SheetTemplate;
   data: SheetData;
+  gameId: string;
+  playerId: string;
 }) {
   const mods = activeModifiers(template, data);
   const attrNames = new Map<string, string>();
@@ -456,10 +477,9 @@ export function SheetView({
   return (
     <div className="flex flex-col gap-4">
       {template.sections.map((s) => (
-        <section key={s.id} className={card}>
-          <h2 className={sectionTitle}>{s.title}</h2>
-          {renderSection(s, data.sections[s.id], mods, attrName)}
-        </section>
+        <CollapsibleSection key={s.id} title={s.title}>
+          {renderSection(s, data.sections[s.id], mods, attrName, gameId, playerId)}
+        </CollapsibleSection>
       ))}
     </div>
   );

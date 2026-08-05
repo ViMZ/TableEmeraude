@@ -70,9 +70,23 @@ export async function deleteSystem(systemSlug: string): Promise<void> {
   const system = await getSystemBySlug(systemSlug);
   if (!system) return;
 
+  // Sessions du système (leurs ids servent au nettoyage des photos) avant la
+  // cascade FK qui les efface.
+  const gameRows = db
+    .select({ id: games.id })
+    .from(games)
+    .where(eq(games.systemId, system.id))
+    .all();
+
   db.delete(systems).where(eq(systems.id, system.id)).run();
 
   const uploads = getUploadsDir();
+  for (const g of gameRows) {
+    await fs.rm(path.join(uploads, "avatars", g.id), {
+      recursive: true,
+      force: true,
+    });
+  }
   await fs.rm(path.join(uploads, "maps", system.id), {
     recursive: true,
     force: true,
@@ -104,5 +118,10 @@ export async function deleteSession(
   if (!session) return;
 
   db.delete(games).where(eq(games.id, session.id)).run();
+  // Photos des personnages de cette session (pas de FK, fichiers disque).
+  await fs.rm(path.join(getUploadsDir(), "avatars", session.id), {
+    recursive: true,
+    force: true,
+  });
   redirect(`/mj/${systemSlug}`);
 }

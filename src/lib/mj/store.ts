@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { asc, count, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { mjs, systems } from "@/lib/db/schema";
+import { games, mjs, systems } from "@/lib/db/schema";
 import { verifyPassword } from "@/lib/auth/password";
 import { getUploadsDir } from "@/lib/env";
 import { newId } from "@/lib/ids";
@@ -78,7 +78,19 @@ export async function deleteMjAccount(id: string): Promise<void> {
 
   const uploads = getUploadsDir();
   for (const s of owned) {
+    // Sessions du système (pour nettoyer leurs photos) avant la cascade FK.
+    const gameRows = db
+      .select({ id: games.id })
+      .from(games)
+      .where(eq(games.systemId, s.id))
+      .all();
     db.delete(systems).where(eq(systems.id, s.id)).run();
+    for (const g of gameRows) {
+      await fs.rm(path.join(uploads, "avatars", g.id), {
+        recursive: true,
+        force: true,
+      });
+    }
     await fs.rm(path.join(uploads, "maps", s.id), {
       recursive: true,
       force: true,

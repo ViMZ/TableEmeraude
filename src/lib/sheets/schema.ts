@@ -49,7 +49,7 @@ const jaugeItem = z.object({
 const infoField = z.object({
   id,
   label: name,
-  type: z.enum(["text", "longtext", "select", "multiselect"]),
+  type: z.enum(["text", "longtext", "select", "multiselect", "image"]),
   options: z.array(name).max(LIMITS.maxItemsPerSection).optional(),
 });
 

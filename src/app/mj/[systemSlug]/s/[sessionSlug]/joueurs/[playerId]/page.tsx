@@ -78,7 +78,12 @@ export default async function MjPlayerSheetPage({ params }: Params) {
               La fiche de ce système n&apos;est pas encore configurée.
             </EmptyState>
           ) : (
-            <SheetView template={template} data={coerceData(template, sheet?.data)} />
+            <SheetView
+              template={template}
+              data={coerceData(template, sheet?.data)}
+              gameId={session.id}
+              playerId={player.id}
+            />
           )}
         </div>
       </main>

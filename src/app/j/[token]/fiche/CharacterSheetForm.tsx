@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { DiceSelect } from "@/components/dice/DiceSelect";
 import { OpSelect } from "@/components/dice/OpSelect";
 import { RollButton } from "@/components/dice/RollButton";
@@ -38,9 +38,12 @@ import type {
 } from "@/lib/sheets/types";
 import { activeModifiers } from "@/lib/sheets/modifiers";
 import { EmojiPicker } from "@/components/EmojiPicker";
-import { Button, panelClass, Toggle } from "@/components/ui";
+import { CollapsibleSection } from "@/components/CollapsibleSection";
+import { Button, Toggle } from "@/components/ui";
+import { MAP_ACCEPT_ATTR } from "@/lib/maps/constants";
 import { saveCharacterSheet } from "./actions";
 import { rollDice } from "./dice-actions";
+import { deleteCharacterImage, uploadCharacterImage } from "./image-actions";
 
 const smallField =
   "rounded-control border border-iron bg-base-900 px-2 py-1.5 text-sm text-content-strong shadow-[inset_0_2px_4px_rgba(0,0,0,0.4)] outline-none transition-colors placeholder:text-content-faint focus:border-torch";
@@ -51,8 +54,6 @@ const iconBtn =
   "rounded-control px-2 py-1 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong";
 const addRowBtn =
   "flex items-center gap-1.5 rounded-control border border-dashed border-iron px-3 py-1.5 text-sm font-medium text-content-muted transition-colors hover:border-torch hover:text-content-strong";
-const sectionCard = panelClass({ className: "p-4" });
-const sectionTitle = "mb-3 font-display font-bold text-content-strong";
 
 const uid = () => crypto.randomUUID();
 
@@ -128,14 +129,113 @@ function ElementRoll({
 
 /* ------------------------------ Vues par type ------------------------------ */
 
+/** Champ photo : upload (action serveur), aperçu, retrait. */
+function ImageField({
+  token,
+  gameId,
+  playerId,
+  fieldId,
+  value,
+  onChange,
+}: {
+  token: string;
+  gameId: string;
+  playerId: string;
+  fieldId: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const src = value
+    ? `/api/character-image/${gameId}/${playerId}/${value}`
+    : null;
+
+  const onFile = (file: File) => {
+    setErr(null);
+    const fd = new FormData();
+    fd.set("file", file);
+    start(async () => {
+      const r = await uploadCharacterImage(token, fieldId, fd);
+      if (r.error) setErr(r.error);
+      else if (r.value) onChange(r.value);
+    });
+  };
+
+  return (
+    <div className="flex items-start gap-3">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt="Photo du personnage"
+          className="h-24 w-24 rounded-panel border border-iron object-cover"
+        />
+      ) : (
+        <div className="flex h-24 w-24 items-center justify-center rounded-panel border border-dashed border-iron text-2xl text-content-faint">
+          🖼️
+        </div>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <input
+          ref={inputRef}
+          type="file"
+          accept={MAP_ACCEPT_ATTR}
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onFile(f);
+            e.target.value = "";
+          }}
+        />
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={pending}
+            onClick={() => inputRef.current?.click()}
+          >
+            {pending ? "Envoi…" : value ? "Changer" : "Ajouter une photo"}
+          </Button>
+          {value && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  await deleteCharacterImage(token, fieldId);
+                  onChange("");
+                })
+              }
+              className={`${iconBtn} hover:text-red`}
+            >
+              Retirer
+            </button>
+          )}
+        </div>
+        {err && <p className="text-sm text-red">{err}</p>}
+        <p className="text-xs text-content-faint">png, jpg, webp, gif — max 5 Mo</p>
+      </div>
+    </div>
+  );
+}
+
 function InformationsView({
   section,
   value,
   onChange,
+  token,
+  gameId,
+  playerId,
 }: {
   section: InformationsSection;
   value: InformationsData;
   onChange: (v: InformationsData) => void;
+  token: string;
+  gameId: string;
+  playerId: string;
 }) {
   const setField = (id: string, v: InfoValue) =>
     onChange({ values: { ...value.values, [id]: v } });
@@ -217,6 +317,16 @@ function InformationsView({
                   ))}
                 </div>
               ))}
+            {f.type === "image" && (
+              <ImageField
+                token={token}
+                gameId={gameId}
+                playerId={playerId}
+                fieldId={f.id}
+                value={str}
+                onChange={(v) => setField(f.id, v)}
+              />
+            )}
           </div>
         );
       })}
@@ -969,6 +1079,9 @@ function SectionView({
   roll,
   modDetails,
   attributs,
+  token,
+  gameId,
+  playerId,
 }: {
   section: Section;
   data: SectionData;
@@ -976,6 +1089,9 @@ function SectionView({
   roll: RollFn;
   modDetails: Record<string, RollMod[]>;
   attributs: AttrOption[];
+  token: string;
+  gameId: string;
+  playerId: string;
 }) {
   switch (section.kind) {
     case "informations":
@@ -984,6 +1100,9 @@ function SectionView({
           section={section}
           value={data as InformationsData}
           onChange={onChange}
+          token={token}
+          gameId={gameId}
+          playerId={playerId}
         />
       );
     case "attributs":
@@ -1044,10 +1163,14 @@ const SAVE_DEBOUNCE_MS = 700;
 
 export function CharacterSheetForm({
   token,
+  gameId,
+  playerId,
   template,
   initialData,
 }: {
   token: string;
+  gameId: string;
+  playerId: string;
   template: SheetTemplate;
   initialData: SheetData;
 }) {
@@ -1094,8 +1217,7 @@ export function CharacterSheetForm({
     <DiceTrayProvider>
       <div className="mt-6 flex flex-col gap-4">
         {template.sections.map((s) => (
-          <div key={s.id} className={sectionCard}>
-            <h2 className={sectionTitle}>{s.title}</h2>
+          <CollapsibleSection key={s.id} title={s.title}>
             <SectionView
               section={s}
               data={data.sections[s.id]}
@@ -1103,8 +1225,11 @@ export function CharacterSheetForm({
               roll={roll}
               modDetails={modDetails}
               attributs={attributs}
+              token={token}
+              gameId={gameId}
+              playerId={playerId}
             />
-          </div>
+          </CollapsibleSection>
         ))}
 
         <div

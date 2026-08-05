@@ -20,7 +20,7 @@ export async function deletePlayer(
   const session = await getSessionBySlug(system.id, sessionSlug);
   if (!session) return;
 
-  deleteSessionPlayer(session.id, playerId);
+  await deleteSessionPlayer(session.id, playerId);
   revalidatePath(`/mj/${systemSlug}/s/${sessionSlug}/joueurs`);
   redirect(`/mj/${systemSlug}/s/${sessionSlug}/joueurs`);
 }

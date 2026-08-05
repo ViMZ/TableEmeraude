@@ -1,7 +1,10 @@
 import "server-only";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { diceRolls, notes, players } from "@/lib/db/schema";
+import { getUploadsDir } from "@/lib/env";
 
 /** Profil joueur d'une session, enrichi pour le tableau de bord MJ. */
 export type SessionPlayer = {
@@ -48,7 +51,10 @@ export function getSessionPlayer(gameId: string, playerId: string) {
  * jets ; les **notes** n'ont pas de FK joueur (`owner` = texte) → on les efface
  * explicitement. Renvoie `false` si le profil n'appartient pas à la session.
  */
-export function deleteSessionPlayer(gameId: string, playerId: string): boolean {
+export async function deleteSessionPlayer(
+  gameId: string,
+  playerId: string,
+): Promise<boolean> {
   const player = getSessionPlayer(gameId, playerId);
   if (!player) return false;
 
@@ -56,5 +62,10 @@ export function deleteSessionPlayer(gameId: string, playerId: string): boolean {
     .where(and(eq(notes.gameId, gameId), eq(notes.owner, playerId)))
     .run();
   db.delete(players).where(eq(players.id, playerId)).run();
+  // Photos du personnage (pas de FK, fichiers disque).
+  await fs.rm(path.join(getUploadsDir(), "avatars", gameId, playerId), {
+    recursive: true,
+    force: true,
+  });
   return true;
 }

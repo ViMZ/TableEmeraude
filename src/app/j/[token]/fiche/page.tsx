@@ -51,6 +51,8 @@ export default async function PlayerFichePage({
         ) : (
           <CharacterSheetForm
             token={token}
+            gameId={game.id}
+            playerId={player.id}
             template={template}
             initialData={coerceData(template, sheet?.data)}
           />

@@ -2,6 +2,7 @@ import "server-only";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { diceRolls, players } from "@/lib/db/schema";
+import type { RollMod } from "@/lib/dice";
 
 /** Une entrée du journal des jets (dénormalisée, prête à afficher). */
 export type RollEntry = {
@@ -14,6 +15,8 @@ export type RollEntry = {
   op: string | null;
   threshold: number | null;
   success: boolean | null;
+  /** Modificateurs fondus dans le seuil (null si aucun), pour affichage. */
+  mods: RollMod[] | null;
   /** Horodatage en ms epoch (sérialisable au client). */
   at: number;
 };
@@ -31,6 +34,7 @@ export function recentRolls(gameId: string): RollEntry[] {
       op: diceRolls.op,
       threshold: diceRolls.threshold,
       success: diceRolls.success,
+      mods: diceRolls.mods,
       at: diceRolls.createdAt,
       playerName: players.name,
     })
@@ -50,6 +54,7 @@ export function recentRolls(gameId: string): RollEntry[] {
     op: r.op,
     threshold: r.threshold,
     success: r.success,
+    mods: r.mods ?? null,
     at: r.at.getTime(),
   }));
 }

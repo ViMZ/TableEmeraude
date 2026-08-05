@@ -5,7 +5,12 @@ import { DiceSelect } from "@/components/dice/DiceSelect";
 import { OpSelect } from "@/components/dice/OpSelect";
 import { RollButton } from "@/components/dice/RollButton";
 import { DiceTrayProvider } from "@/components/dice/DiceTray";
-import { resolveOverride, type CompareOp, type DiceType } from "@/lib/dice";
+import {
+  resolveOverride,
+  type CompareOp,
+  type DiceType,
+  type RollMod,
+} from "@/lib/dice";
 import type {
   AptitudeItem,
   AptitudesData,
@@ -29,7 +34,7 @@ import type {
   SheetTemplate,
 } from "@/lib/sheets/types";
 import { EmojiPicker } from "@/components/EmojiPicker";
-import { Button, panelClass } from "@/components/ui";
+import { Button, panelClass, Toggle } from "@/components/ui";
 import { saveCharacterSheet } from "./actions";
 import { rollDice } from "./dice-actions";
 
@@ -57,6 +62,8 @@ type RollFn = (
   dice: DiceType,
   op: CompareOp | null,
   threshold: number,
+  /** Détail des modificateurs fondus dans le seuil (jets d'attribut). */
+  mods?: RollMod[],
 ) => Promise<RollResult | null>;
 
 /**
@@ -72,6 +79,7 @@ function ElementRoll({
   onThreshold,
   label,
   roll,
+  mods,
 }: {
   dice: DiceType | null;
   op: CompareOp | null;
@@ -82,6 +90,8 @@ function ElementRoll({
   onThreshold?: (n: number) => void;
   label: string;
   roll: RollFn;
+  /** Modificateurs appliqués (jets d'attribut) ; à journaliser. */
+  mods?: RollMod[];
 }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
@@ -97,7 +107,10 @@ function ElementRoll({
         />
       )}
       {dice && (
-        <RollButton dice={dice} onRoll={() => roll(label, dice, op, threshold)} />
+        <RollButton
+          dice={dice}
+          onRoll={() => roll(label, dice, op, threshold, mods)}
+        />
       )}
     </span>
   );
@@ -110,20 +123,21 @@ function AttributsView({
   value,
   onChange,
   roll,
-  mods,
+  modDetails,
 }: {
   section: AttributsSection;
   value: AttributsData;
   onChange: (v: AttributsData) => void;
   roll: RollFn;
-  /** Somme des modificateurs par id d'attribut. */
-  mods: Record<string, number>;
+  /** Détail des modificateurs actifs par id d'attribut. */
+  modDetails: Record<string, RollMod[]>;
 }) {
   return (
     <div className="flex flex-col gap-2">
       {section.items.map((it) => {
         const base = value.attrs[it.id] ?? 0;
-        const mod = mods[it.id] ?? 0;
+        const applied = modDetails[it.id] ?? [];
+        const mod = applied.reduce((sum, m) => sum + m.delta, 0);
         const effective = base + mod;
         return (
           <div key={it.id} className="flex flex-wrap items-center gap-3">
@@ -164,6 +178,7 @@ function AttributsView({
               onOp={(o) => onChange({ ...value, op: { ...value.op, [it.id]: o } })}
               label={it.name}
               roll={roll}
+              mods={applied}
             />
           </div>
         );
@@ -205,11 +220,10 @@ function ModificateursView({
         const on = !disabled.has(it.id);
         return (
           <div key={it.id} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Toggle
               checked={on}
-              onChange={(e) => toggleBase(it.id, e.target.checked)}
-              aria-label={`Activer ${it.name || "le modificateur"}`}
+              onChange={(c) => toggleBase(it.id, c)}
+              ariaLabel={`Activer ${it.name || "le modificateur"}`}
             />
             <span
               className={
@@ -233,11 +247,10 @@ function ModificateursView({
       {/* Modificateurs personnels (joueur), éditables + activables. */}
       {value.extra.map((it) => (
         <div key={it.id} className="flex flex-wrap items-center gap-2">
-          <input
-            type="checkbox"
+          <Toggle
             checked={it.active !== false}
-            onChange={(e) => update(it.id, { active: e.target.checked })}
-            aria-label="Activer le modificateur"
+            onChange={(c) => update(it.id, { active: c })}
+            ariaLabel="Activer le modificateur"
           />
           <input
             value={it.name}
@@ -848,14 +861,14 @@ function SectionView({
   data,
   onChange,
   roll,
-  mods,
+  modDetails,
   attributs,
 }: {
   section: Section;
   data: SectionData;
   onChange: (d: SectionData) => void;
   roll: RollFn;
-  mods: Record<string, number>;
+  modDetails: Record<string, RollMod[]>;
   attributs: AttrOption[];
 }) {
   switch (section.kind) {
@@ -866,7 +879,7 @@ function SectionView({
           value={data as AttributsData}
           onChange={onChange}
           roll={roll}
-          mods={mods}
+          modDetails={modDetails}
         />
       );
     case "modificateurs":
@@ -934,16 +947,18 @@ export function CharacterSheetForm({
       sections: { ...prev.sections, [id]: d },
     }));
 
-  const roll: RollFn = (label, dice, op, threshold) =>
-    rollDice(token, label, dice, op, threshold);
+  const roll: RollFn = (label, dice, op, threshold, mods) =>
+    rollDice(token, label, dice, op, threshold, mods);
 
-  // Attributs disponibles (cibles de modificateurs) et somme des modificateurs
-  // par attribut (base MJ + perso joueur). Recalculés à chaque changement.
+  // Attributs disponibles (cibles de modificateurs) et détail des modificateurs
+  // actifs par attribut (base MJ + perso joueur). Recalculés à chaque changement.
+  // Le détail sert à la fois au calcul de la valeur effective (seuil) et à la
+  // journalisation des jets.
   const attributs: AttrOption[] = template.sections
     .filter((s) => s.kind === "attributs")
     .flatMap((s) => s.items.map((it) => ({ id: it.id, name: it.name })));
 
-  const modifierSums: Record<string, number> = {};
+  const modDetails: Record<string, RollMod[]> = {};
   for (const s of template.sections) {
     if (s.kind !== "modificateurs") continue;
     const d = data.sections[s.id] as ModificateursData | undefined;
@@ -955,7 +970,11 @@ export function CharacterSheetForm({
     for (const m of active) {
       if (!m.targetAttrId) continue;
       const delta = m.sign === "-" ? -m.value : m.value;
-      modifierSums[m.targetAttrId] = (modifierSums[m.targetAttrId] ?? 0) + delta;
+      if (delta === 0) continue;
+      (modDetails[m.targetAttrId] ??= []).push({
+        name: m.name || "Modificateur",
+        delta,
+      });
     }
   }
 
@@ -986,7 +1005,7 @@ export function CharacterSheetForm({
               data={data.sections[s.id]}
               onChange={(d) => setSection(s.id, d)}
               roll={roll}
-              mods={modifierSums}
+              modDetails={modDetails}
               attributs={attributs}
             />
           </div>

@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { OP_SYMBOL, isCompareOp } from "@/lib/dice";
+import { OP_SYMBOL, isCompareOp, type RollMod } from "@/lib/dice";
 import type { RollEntry } from "@/lib/dice-log";
 import { Panel } from "@/components/ui";
+
+/** « +5 Épéiste, −2 Blessure » — détail lisible des modificateurs appliqués. */
+function formatMods(mods: RollMod[]): string {
+  return mods
+    .map((m) => `${m.delta >= 0 ? "+" : "−"}${Math.abs(m.delta)} ${m.name}`)
+    .join(", ");
+}
 
 /**
  * Journal des jets, rafraîchi par polling (le projet n'a pas de websockets).
@@ -53,7 +60,10 @@ export function RollLog({
                   ? "text-red"
                   : "text-content-strong";
             return (
-              <li key={r.id} className="flex items-baseline gap-2 text-sm">
+              <li
+                key={r.id}
+                className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm"
+              >
                 <span className="tabular-nums text-content-faint">
                   {new Date(r.at).toLocaleTimeString("fr-FR", {
                     hour: "2-digit",
@@ -66,6 +76,14 @@ export function RollLog({
                 <span className="min-w-0 flex-1 truncate text-content-muted">
                   {r.label} ({r.diceType})
                 </span>
+                {r.mods && r.mods.length > 0 && (
+                  <span
+                    className="text-xs text-content-faint"
+                    title="Modificateurs fondus dans le seuil"
+                  >
+                    (dont {formatMods(r.mods)})
+                  </span>
+                )}
                 {r.op && isCompareOp(r.op) && (
                   <span className="tabular-nums text-xs text-content-faint">
                     {OP_SYMBOL[r.op]} {r.threshold}

@@ -140,6 +140,13 @@ export const diceRolls = sqliteTable(
     op: text("op"),
     threshold: integer("threshold"),
     success: integer("success", { mode: "boolean" }),
+    /**
+     * Détail des modificateurs fondus dans le seuil (jets d'attribut), pour les
+     * signaler dans le journal. JSON `[{ name, delta }]`, `null` si aucun.
+     */
+    mods: text("mods", { mode: "json" }).$type<
+      { name: string; delta: number }[]
+    >(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),

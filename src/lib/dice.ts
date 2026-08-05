@@ -48,6 +48,16 @@ export function isCompareOp(v: unknown): v is CompareOp {
   );
 }
 
+/* ---------------------------- Modificateurs ---------------------------- */
+
+/**
+ * Détail d'un modificateur appliqué à un jet (attribut), journalisé pour être
+ * affiché dans le journal des jets. `delta` est signé (déjà +/−). Purement
+ * descriptif : les modificateurs sont fondus dans le seuil effectif, ce détail
+ * ne fait qu'expliquer d'où vient ce seuil.
+ */
+export type RollMod = { name: string; delta: number };
+
 /** Le jet est-il une réussite ? Compare `result` au `threshold` via `op`. */
 export function evaluate(
   op: CompareOp,

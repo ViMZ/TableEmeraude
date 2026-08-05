@@ -7,3 +7,4 @@ export { Heading, titleClass } from "./Heading";
 export { Badge } from "./Badge";
 export type { BadgeTone } from "./Badge";
 export { EmptyState } from "./EmptyState";
+export { Toggle } from "./Toggle";

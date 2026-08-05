@@ -10,7 +10,7 @@ export function getDataDir(): string {
 }
 
 export function getDbPath(): string {
-  return path.join(getDataDir(), "jdroad.db");
+  return path.join(getDataDir(), "table-emeraude.db");
 }
 
 export function getUploadsDir(): string {

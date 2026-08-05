@@ -1,4 +1,4 @@
-# JDRoad
+# La Table d'Émeraude
 
 Site web support pour des parties de jeu de rôle (JDR) maison entre amis :
 cartes, fiches de personnage et prises de notes de séance.
@@ -49,7 +49,7 @@ src/
     globals.css     # thème Tailwind / palette Discord
   components/
     Navbar.tsx      # barre de navigation
-    Logo.tsx        # logo JDRoad (D20 + route)
+    Logo.tsx        # logo La Table d'Émeraude (D20 + route)
 ```
 
 Les sections `/cartes`, `/fiches` et `/notes` sont pour l'instant de simples
@@ -60,7 +60,7 @@ liens dans la navigation — les pages seront conçues au fur et à mesure.
 Prérequis : `flyctl` installé et connecté (`fly auth login`).
 
 ```bash
-# Première fois : crée l'app (le nom "jdroad" est peut-être déjà pris,
+# Première fois : crée l'app (le nom "table-emeraude" est peut-être déjà pris,
 # fly proposera une alternative ou édite fly.toml).
 fly launch --no-deploy   # réutilise le Dockerfile et fly.toml existants
 

@@ -23,11 +23,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "JDRoad — Le repaire de vos parties de jeu de rôle",
-    template: "%s · JDRoad",
+    default: "La Table d'Émeraude — Le repaire de vos parties de jeu de rôle",
+    template: "%s · La Table d'Émeraude",
   },
   description:
-    "JDRoad : cartes, fiches de personnage et prises de notes pour vos parties de jeu de rôle entre amis.",
+    "La Table d'Émeraude : cartes, fiches de personnage et prises de notes pour vos parties de jeu de rôle entre amis.",
 };
 
 export default function RootLayout({

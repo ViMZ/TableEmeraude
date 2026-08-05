@@ -15,7 +15,8 @@ export default function Home() {
           <span className="text-torch">jeu de rôle entre amis</span>
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-content-muted">
-          JDRoad rassemble vos cartes, vos fiches de personnage et vos notes de
+          La Table d&apos;Émeraude rassemble vos cartes, vos fiches de
+          personnage et vos notes de
           séance au même endroit — pensé pour votre système de jeu de rôle
           maison.
         </p>

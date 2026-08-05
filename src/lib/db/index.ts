@@ -9,7 +9,7 @@ import * as schema from "./schema";
 
 // Singleton stocké sur globalThis pour survivre au hot-reload de Next en dev.
 const globalForDb = globalThis as unknown as {
-  __jdroadDb?: ReturnType<typeof createDb>;
+  __tableEmeraudeDb?: ReturnType<typeof createDb>;
 };
 
 function createDb() {
@@ -27,9 +27,9 @@ function createDb() {
   return db;
 }
 
-export const db = globalForDb.__jdroadDb ?? createDb();
+export const db = globalForDb.__tableEmeraudeDb ?? createDb();
 if (process.env.NODE_ENV !== "production") {
-  globalForDb.__jdroadDb = db;
+  globalForDb.__tableEmeraudeDb = db;
 }
 
 export { schema };

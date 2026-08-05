@@ -1,29 +1,27 @@
-# Configuration fly.io pour JDRoad
-# Ajuste "app" et "primary_region" avant le premier déploiement,
-# ou laisse `fly launch` les renseigner automatiquement.
-app = "jdroad"
-primary_region = "cdg" # Paris
+# fly.toml app configuration file generated for table-emeraude on 2026-08-05T09:17:00+02:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'table-emeraude'
+primary_region = 'cdg'
 
 [build]
+[env]
+  NEXT_TELEMETRY_DISABLED = '1'
 
-# Volume persistant : base SQLite + images uploadées.
-# À créer une fois : fly volumes create jdroad_data --size 1
-# SQLite mono-fichier => garder UNE SEULE machine.
-[mounts]
-  source = "jdroad_data"
-  destination = "/data"
+[[mounts]]
+  source = 'table_emeraude_data'
+  destination = '/data'
 
 [http_service]
   internal_port = 3000
   force_https = true
-  auto_stop_machines = "stop"
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
-  processes = ["app"]
+  processes = ['app']
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "512mb"
-
-[env]
-  NEXT_TELEMETRY_DISABLED = "1"
+  size = 'shared-cpu-1x'
+  memory = '512mb'

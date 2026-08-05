@@ -8,6 +8,6 @@ export default defineConfig({
   schema: "./src/lib/db/schema.ts",
   out: "./drizzle",
   dbCredentials: {
-    url: path.join(dataDir, "jdroad.db"),
+    url: path.join(dataDir, "table-emeraude.db"),
   },
 });

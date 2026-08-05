@@ -13,6 +13,9 @@
   --color-torch-active: #a87a24;
   --color-torch-glow: #f0c463; /* halo, anneau de focus */
 
+  /* Émeraude (identité de marque : logo + mot « Émeraude ») */
+  --color-emerald: #1f9d6b;
+
   /* Statuts, désaturés et médiévaux */
   --color-green: #6f8a3f; /* mousse (succès, feutre du tapis) */
   --color-yellow: #d9a441; /* cire / chandelle (avertissement) */

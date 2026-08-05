@@ -40,6 +40,9 @@ import { rollDice } from "./dice-actions";
 
 const smallField =
   "rounded-control border border-iron bg-base-900 px-2 py-1.5 text-sm text-content-strong shadow-[inset_0_2px_4px_rgba(0,0,0,0.4)] outline-none transition-colors placeholder:text-content-faint focus:border-torch";
+// Champ de valeur numérique (stat du personnage) : centré (via globals.css) et
+// un peu plus grand/gras que les champs de saisie ordinaires.
+const numValueField = `${smallField} text-base font-semibold`;
 const iconBtn =
   "rounded-control px-2 py-1 text-sm text-content-muted transition-colors hover:bg-base-500/60 hover:text-content-strong";
 const addRowBtn =
@@ -161,7 +164,7 @@ function AttributsView({
                   attrs: { ...value.attrs, [it.id]: num(e.target.value) },
                 })
               }
-              className={`${smallField} w-16`}
+              className={`${numValueField} w-16`}
               aria-label={`Valeur de base de ${it.name}`}
             />
             <span className="text-sm tabular-nums text-content-faint">
@@ -277,7 +280,7 @@ function ModificateursView({
             value={it.value}
             onChange={(e) => update(it.id, { value: num(e.target.value) })}
             aria-label="Valeur"
-            className={`${smallField} w-20`}
+            className={`${numValueField} w-20`}
           />
           <select
             value={it.targetAttrId}
@@ -526,7 +529,7 @@ function InventaireEdit({
             type="number"
             value={item.quantity}
             onChange={(e) => onChange({ quantity: num(e.target.value) })}
-            className={`${smallField} w-16`}
+            className={`${numValueField} w-16`}
           />
         </label>
         <label className="flex items-center gap-1.5 text-sm text-content-faint">
@@ -840,7 +843,7 @@ function JaugeView({
               value={value.current[g.id] ?? 0}
               onChange={(e) => setCurrent(g.id, num(e.target.value), max)}
               aria-label={`${g.name || "Jauge"} — valeur`}
-              className={`${smallField} w-20`}
+              className={`${numValueField} w-20`}
             />
             <span className="text-content-muted">/</span>
             <input
@@ -848,7 +851,7 @@ function JaugeView({
               value={max}
               onChange={(e) => setMax(g.id, num(e.target.value))}
               aria-label={`${g.name || "Jauge"} — maximum`}
-              className={`${smallField} w-20`}
+              className={`${numValueField} w-20`}
             />
           </div>
         );

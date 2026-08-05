@@ -99,6 +99,20 @@ body::before {
   scrollbar-color: var(--color-bronze) transparent;
 }
 
+/* Champs numériques : on masque les flèches natives (spinners), trop « OS »,
+   pour rester dans la DA. La valeur s'édite au clavier (et reste type=number
+   pour le clavier numérique mobile + la validation). */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+  text-align: center;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 /* --------------------- Contenu rich text (TipTap) --------------------- */
 /* Tailwind v4 réinitialise titres/listes ; on les re-stylise dans l'éditeur. */
 .tiptap {

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { documents, games } from "@/lib/db/schema";
-import { getMjSession, getPlayerSession } from "@/lib/auth/dal";
+import { getPlayerSession, mjOwnsSystem } from "@/lib/auth/dal";
 import { getUploadsDir } from "@/lib/env";
 
 /**
@@ -22,9 +22,10 @@ export async function GET(
   const doc = db.select().from(documents).where(eq(documents.id, id)).get();
   if (!doc) return new Response("Introuvable", { status: 404 });
 
-  // Autorisation : MJ (tout), sinon joueur d'une session du système + document déverrouillé.
-  const isMj = (await getMjSession()) !== null;
-  if (!isMj) {
+  // Autorisation : MJ **propriétaire** du système (tout), sinon joueur d'une
+  // session du système + document déverrouillé.
+  const ownerMj = await mjOwnsSystem(doc.systemId);
+  if (!ownerMj) {
     if (!doc.isUnlocked) return new Response("Accès refusé", { status: 403 });
     const sessions = db
       .select({ id: games.id })

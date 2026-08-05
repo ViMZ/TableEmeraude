@@ -4,7 +4,9 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { isNull } from "drizzle-orm";
 import { getDataDir, getDbPath } from "@/lib/env";
+import { newId } from "@/lib/ids";
 import * as schema from "./schema";
 
 type Db = ReturnType<typeof createDb>;
@@ -26,6 +28,35 @@ function createDb() {
 
   // Applique les migrations à la première ouverture (idempotent).
   migrate(database, { migrationsFolder: path.join(process.cwd(), "drizzle") });
+
+  // Amorçage multi-MJ (idempotent) : crée le compte admin depuis
+  // `MJ_PASSWORD_HASH` si aucun MJ n'existe, puis rattache les systèmes
+  // orphelins (existant migré depuis le mono-MJ) à cet admin.
+  const mjRows = database
+    .select({ id: schema.mjs.id, isAdmin: schema.mjs.isAdmin })
+    .from(schema.mjs)
+    .all();
+  let admin = mjRows.find((m) => m.isAdmin) ?? mjRows[0];
+  if (mjRows.length === 0 && process.env.MJ_PASSWORD_HASH) {
+    const id = newId();
+    database
+      .insert(schema.mjs)
+      .values({
+        id,
+        name: process.env.MJ_NAME?.trim() || "MJ",
+        passwordHash: process.env.MJ_PASSWORD_HASH,
+        isAdmin: true,
+      })
+      .run();
+    admin = { id, isAdmin: true };
+  }
+  if (admin) {
+    database
+      .update(schema.systems)
+      .set({ mjId: admin.id })
+      .where(isNull(schema.systems.mjId))
+      .run();
+  }
 
   return database;
 }

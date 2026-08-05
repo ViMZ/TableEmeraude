@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { games, maps } from "@/lib/db/schema";
-import { getMjSession, getPlayerSession } from "@/lib/auth/dal";
+import { getPlayerSession, mjOwnsSystem } from "@/lib/auth/dal";
 import { getUploadsDir } from "@/lib/env";
 import { extOf, mimeForImage } from "@/lib/maps/constants";
 
@@ -23,8 +23,9 @@ export async function GET(
   const map = db.select().from(maps).where(eq(maps.id, id)).get();
   if (!map) return new Response("Introuvable", { status: 404 });
 
-  const isMj = (await getMjSession()) !== null;
-  if (!isMj) {
+  // MJ propriétaire du système → accès complet ; sinon joueur + déverrouillé.
+  const ownerMj = await mjOwnsSystem(map.systemId);
+  if (!ownerMj) {
     if (!map.isUnlocked) return new Response("Accès refusé", { status: 403 });
     // Joueur autorisé s'il a une session valide sur une session du système.
     const sessions = db

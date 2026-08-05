@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { games, players, systems } from "@/lib/db/schema";
+import { games, mjs, players, systems } from "@/lib/db/schema";
 import {
   MJ_COOKIE,
   playerCookieName,
@@ -29,16 +29,62 @@ export async function requireMj() {
   return session;
 }
 
-/* --------------------------- Résolution Système --------------------------- */
-
-/** Système de jeu par son slug (URL MJ). */
-export const getSystemBySlug = cache(async (slug: string) => {
-  return db.query.systems.findFirst({ where: eq(systems.slug, slug) });
+/**
+ * Compte MJ courant (ligne complète : nom, isAdmin…) ou null. Mémoïsé par
+ * requête. Revérifie que le compte existe toujours en base.
+ */
+export const getCurrentMj = cache(async () => {
+  const session = await getMjSession();
+  if (!session) return null;
+  const mj = await db.query.mjs.findFirst({ where: eq(mjs.id, session.mjId) });
+  return mj ?? null;
 });
 
-/** Système de jeu par son id (ex. depuis `game.systemId`). */
+/** Exige un MJ **administrateur**, sinon redirige (login ou tableau de bord). */
+export async function requireAdmin() {
+  const mj = await getCurrentMj();
+  if (!mj) redirect("/mj/login");
+  if (!mj.isAdmin) redirect("/mj");
+  return mj;
+}
+
+/* --------------------------- Résolution Système --------------------------- */
+
+/**
+ * Système de jeu par son slug (URL MJ), **scellé au MJ courant** : ne renvoie
+ * le système que s'il appartient au MJ connecté. C'est LE point de
+ * cloisonnement inter-MJ — toutes les pages système font `getSystemBySlug →
+ * notFound`, donc un MJ ne peut atteindre l'arbre (sessions, cartes, docs,
+ * fiches, joueurs) d'un autre. Renvoie `undefined` sans session MJ.
+ */
+export const getSystemBySlug = cache(async (slug: string) => {
+  const session = await getMjSession();
+  if (!session) return undefined;
+  return db.query.systems.findFirst({
+    where: and(eq(systems.slug, slug), eq(systems.mjId, session.mjId)),
+  });
+});
+
+/**
+ * Système de jeu par son id, **non scellé** (usage côté joueur : lecture du
+ * gabarit via `game.systemId`). Ne pas utiliser comme frontière MJ.
+ */
 export const getSystemById = cache(async (id: string) => {
   return db.query.systems.findFirst({ where: eq(systems.id, id) });
+});
+
+/**
+ * Le MJ courant possède-t-il ce système ? Frontière d'autorisation pour les
+ * routes API (cartes/documents) qui résolvent par id de ressource.
+ */
+export const mjOwnsSystem = cache(async (systemId: string) => {
+  const session = await getMjSession();
+  if (!session) return false;
+  const sys = await db.query.systems.findFirst({
+    where: and(eq(systems.id, systemId), eq(systems.mjId, session.mjId)),
+    columns: { id: true },
+  });
+  return sys != null;
 });
 
 /* --------------------------- Résolution Session --------------------------- */

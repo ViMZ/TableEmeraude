@@ -43,6 +43,13 @@
       "when": 1785918537862,
       "tag": "0005_curly_may_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1785936055598,
+      "tag": "0006_married_starbolt",
+      "breakpoints": true
     }
   ]
 }

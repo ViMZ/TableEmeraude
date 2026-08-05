@@ -25,15 +25,29 @@ prises de notes. Hébergé sur fly.io.
 ## Architecture (cloisonnement)
 - **DB** : SQLite (`better-sqlite3`) + Drizzle. Schéma `src/lib/db/schema.ts`,
   client + migration au démarrage `src/lib/db/index.ts`, migrations dans `drizzle/`.
-- **Auth** : mono-MJ par mot de passe unique (`MJ_PASSWORD_HASH`, scrypt) ; joueurs
-  = profils nom+mot de passe scopés par JDR. Sessions JWT (`jose`, `SESSION_SECRET`).
+- **Auth** : **multi-MJ cloisonnés** (table `mjs`). Connexion **par mot de passe
+  seul** (le mdp identifie le compte → hash distincts, imposé à la création) ;
+  session JWT porte `mjId`. Le 1ᵉʳ compte (amorcé depuis `MJ_PASSWORD_HASH` au
+  démarrage, `src/lib/db/index.ts`) est `isAdmin` et gère les autres (`/mj/comptes`,
+  store `src/lib/mj/store.ts`). Joueurs = profils nom+mot de passe scopés par JDR.
+  Sessions JWT (`jose`, `SESSION_SECRET`).
 - **DAL** `src/lib/auth/dal.ts` = frontière de sécurité (`requireMj`,
-  `requirePlayer`, `getPlayerSession`). `src/proxy.ts` = redirection MJ optimiste.
-- **Cloisonnement** : cookie joueur scopé `pg_<gameId>` ; toute requête filtrée par
-  le `gameId` de la session ; chaque Server Action re-vérifie l'appartenance.
+  `requireAdmin`, `getCurrentMj`, `requirePlayer`, `getPlayerSession`).
+  `src/proxy.ts` = redirection MJ optimiste.
+- **Cloisonnement MJ** : `systems.mjId` = propriétaire ; **`getSystemBySlug` est
+  scellé au MJ courant** (point unique — toutes les pages système font
+  `getSystemBySlug → notFound`, donc l'arbre entier est isolé). Routes API
+  cartes/documents scellées via `mjOwnsSystem`. `getSystemById` reste non scellé
+  (usage joueur). Supprimer un MJ efface ses systèmes en cascade **applicative**
+  (la FK `systems.mj_id` n'a pas d'`ON DELETE`, limite `ALTER TABLE` SQLite).
+- **Cloisonnement joueur** : cookie joueur scopé `pg_<gameId>` ; toute requête
+  filtrée par le `gameId` de la session ; chaque Server Action re-vérifie
+  l'appartenance.
 - **Route groups** : `(site)` (public + navbar), `mj/` (espace MJ), `j/[token]/`
   (espace joueur via lien d'invitation).
-- **Env** : `SESSION_SECRET`, `MJ_PASSWORD_HASH`, `DATA_DIR`. Dev : `.env.local`
+- **Env** : `SESSION_SECRET`, `MJ_PASSWORD_HASH` (amorce le **compte admin** au
+  1ᵉʳ démarrage si la table `mjs` est vide ; ensuite les mots de passe vivent en
+  base), `DATA_DIR` (option. `MJ_NAME` = nom de l'admin amorcé). Dev : `.env.local`
   (mot de passe MJ de dev = `mj-dev`). `npm run hash-mj-password` pour (re)générer.
   ⚠️ Le hash scrypt contient des `$` (`scrypt$sel$clé`) ; dans `.env.local`, Next
   (`@next/env`) interprète `$xxx` comme une variable et **corrompt le hash**. Il

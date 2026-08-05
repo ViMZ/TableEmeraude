@@ -8,13 +8,31 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 /**
+ * Compte Maître du Jeu. Multi-MJ cloisonnés : chaque MJ ne voit que ses propres
+ * systèmes. Connexion par **mot de passe seul** (le mot de passe identifie le
+ * compte) → les hash doivent être distincts entre comptes. Le premier compte
+ * (amorcé depuis `MJ_PASSWORD_HASH`) est `isAdmin` et gère les autres.
+ */
+export const mjs = sqliteTable("mjs", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+/**
  * Système de jeu (un « univers » de règles : gabarit de fiche + cartes +
  * documents partagés). Le MJ le crée d'abord, puis y attache des sessions.
  * C'est ici que vit le gabarit de fiche (`config.sheet`), commun à toutes ses
- * sessions.
+ * sessions. Cloisonné par `mjId` (propriétaire).
  */
 export const systems = sqliteTable("systems", {
   id: text("id").primaryKey(),
+  // Propriétaire (MJ). Nullable pour l'existant migré, backfillé au démarrage.
+  mjId: text("mj_id").references(() => mjs.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   // Identifiant lisible utilisé dans les URL côté MJ.
   slug: text("slug").notNull().unique(),
@@ -199,6 +217,7 @@ export const documents = sqliteTable(
   (t) => [index("documents_system_sort_idx").on(t.systemId, t.sortOrder)],
 );
 
+export type Mj = typeof mjs.$inferSelect;
 export type System = typeof systems.$inferSelect;
 export type Game = typeof games.$inferSelect;
 export type Player = typeof players.$inferSelect;

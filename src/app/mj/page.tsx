@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { systems } from "@/lib/db/schema";
 import { requireMj } from "@/lib/auth/dal";
@@ -11,11 +11,12 @@ import { CreateSystemForm } from "./CreateSystemForm";
 export const metadata: Metadata = { title: "Mes systèmes de jeu" };
 
 export default async function MjDashboardPage() {
-  await requireMj();
+  const session = await requireMj();
 
   const allSystems = db
     .select()
     .from(systems)
+    .where(eq(systems.mjId, session.mjId))
     .orderBy(desc(systems.createdAt))
     .all();
 

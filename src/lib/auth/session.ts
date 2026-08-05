@@ -2,7 +2,7 @@ import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { getSessionSecret } from "@/lib/env";
 
-export type MjSession = { role: "mj" };
+export type MjSession = { role: "mj"; mjId: string };
 export type PlayerSession = {
   role: "player";
   gameId: string;
@@ -28,7 +28,9 @@ export async function verifySession(token: string): Promise<Session | null> {
     const { payload } = await jwtVerify(token, getSessionSecret(), {
       algorithms: [ALG],
     });
-    if (payload.role === "mj") return { role: "mj" };
+    if (payload.role === "mj" && typeof payload.mjId === "string") {
+      return { role: "mj", mjId: payload.mjId };
+    }
     if (
       payload.role === "player" &&
       typeof payload.gameId === "string" &&

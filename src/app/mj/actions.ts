@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { systems } from "@/lib/db/schema";
+import { mjs, systems } from "@/lib/db/schema";
 import { requireMj } from "@/lib/auth/dal";
 import { verifyPassword } from "@/lib/auth/password";
 import {
@@ -13,27 +13,30 @@ import {
   SESSION_COOKIE_OPTS,
   signSession,
 } from "@/lib/auth/session";
-import { getMjPasswordHash } from "@/lib/env";
 import { newId, newInviteToken, slugify } from "@/lib/ids";
 
 export type ActionState = { error?: string };
 
-/** Connexion MJ par mot de passe unique. */
+/**
+ * Connexion MJ **par mot de passe seul** : le mot de passe identifie le compte.
+ * On parcourt les comptes et on vérifie le hash (les mots de passe sont
+ * distincts entre comptes, garanti à la création). Peu de comptes → coût
+ * négligeable.
+ */
 export async function mjLogin(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const password = z
-    .string()
-    .min(1)
-    .safeParse(formData.get("password"));
+  const password = z.string().min(1).safeParse(formData.get("password"));
   if (!password.success) return { error: "Mot de passe requis." };
 
-  if (!verifyPassword(password.data, getMjPasswordHash())) {
-    return { error: "Mot de passe incorrect." };
-  }
+  const accounts = db.select().from(mjs).all();
+  const match = accounts.find((m) =>
+    verifyPassword(password.data, m.passwordHash),
+  );
+  if (!match) return { error: "Mot de passe incorrect." };
 
-  const token = await signSession({ role: "mj" });
+  const token = await signSession({ role: "mj", mjId: match.id });
   (await cookies()).set(MJ_COOKIE, token, SESSION_COOKIE_OPTS);
   redirect("/mj");
 }
@@ -49,7 +52,7 @@ export async function createSystem(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  await requireMj();
+  const session = await requireMj();
 
   const parsed = z
     .string()
@@ -75,7 +78,9 @@ export async function createSystem(
     slug = `${base}-${newInviteToken().slice(0, 4).toLowerCase()}`;
   }
 
-  db.insert(systems).values({ id: newId(), name, slug }).run();
+  db.insert(systems)
+    .values({ id: newId(), mjId: session.mjId, name, slug })
+    .run();
 
   redirect(`/mj/${slug}`);
 }
